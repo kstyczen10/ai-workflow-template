@@ -29,7 +29,8 @@ Do not start a milestone or task that the human has not approved.
 | Know current status and open items | [docs/reports/LATEST.md](docs/reports/LATEST.md) |
 | Know milestone scope and acceptance criteria | [docs/roadmap.md](docs/roadmap.md) |
 | Check requirements | [docs/requirements.md](docs/requirements.md) |
-| Understand structure, roles, security model | [docs/architecture.md](docs/architecture.md) |
+| Understand structure and agent roles | [docs/architecture.md](docs/architecture.md) |
+| Understand permissions and security limits | [docs/security-model.md](docs/security-model.md) |
 | Know why something was decided | [docs/adr/](docs/adr/) |
 | Run or change quality gates and CI | [docs/quality-gates.md](docs/quality-gates.md) |
 | Manage context or resume a session | [docs/context-engineering.md](docs/context-engineering.md) |
@@ -83,20 +84,23 @@ All of these must pass before a change is proposed for commit.
 - Never commit to `main`. Branches: `feat/`, `fix/`, `docs/`, `chore/`, `ci/` + short name.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`, `build:`, `chore:`, `test:`).
 - One milestone or feature per pull request, using the pull request template.
-- Never force-push, rewrite published history or merge pull requests.
+- Never force-push, rewrite published history or merge pull requests (merging is human-only).
 
 ## Human approval required
 
 Ask and wait for an explicit "yes" before you:
 
 - start a milestone, or implement a spec or plan that has not been approved;
-- commit, push, open or update a pull request, or merge;
+- commit, push, or open or update a pull request;
 - add or upgrade dependencies, or install software;
 - change CI, quality gates, permissions or agent configuration;
 - delete files outside the current task, or take any irreversible action.
 
 Approval covers only the action it names; ask again for the next one. A question such as
 "Can you commit this?" is not approval: state the exact action and wait for "yes".
+
+**Only the human merges pull requests.** Agents never merge, even when asked; tell the human
+the pull request is ready instead. Permission rules in `.claude/settings.json` back this up.
 
 ## Milestone reporting (mandatory)
 

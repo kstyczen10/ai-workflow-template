@@ -20,7 +20,10 @@ specific to Claude Code; do not duplicate shared rules here.
 - Use plan mode for multi-file changes and architecture decisions; get the plan approved first.
 - Before adding native Claude Code configuration (settings, permissions, hooks, skills,
   subagents, MCP), verify its format against the official documentation and record the
-  source in the milestone report. None is configured yet (planned for M3-M6).
+  source in the milestone report. Permission rules live in `.claude/settings.json`
+  (`/permissions` lists them); hooks, skills, subagents and MCP are not configured yet.
+- A permission prompt or denial is a boundary, not an obstacle: never work around it
+  with another tool, shell or script.
 - Run the commands in `AGENTS.md` yourself and report their real output.
 - Milestone reporting is mandatory: follow "Milestone reporting" in `AGENTS.md`.
 - Chat may be in another language; everything written to the repository is in English.

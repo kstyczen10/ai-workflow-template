@@ -4,7 +4,7 @@ Reusable AI-assisted software engineering framework with agent workflows, skills
 
 [![CI](https://github.com/kstyczen10/ai-workflow-template/actions/workflows/ci.yml/badge.svg)](https://github.com/kstyczen10/ai-workflow-template/actions/workflows/ci.yml)
 
-> **Status:** early development (milestone M2, Agent instructions). See the [roadmap](docs/roadmap.md).
+> **Status:** early development (milestone M3, Agent permissions). See the [roadmap](docs/roadmap.md).
 
 ## What this is
 
@@ -34,6 +34,7 @@ uv run --locked pre-commit install
 - [Roadmap and milestone acceptance criteria](docs/roadmap.md)
 - [Quality gates and CI](docs/quality-gates.md)
 - [Context engineering](docs/context-engineering.md)
+- [Security model](docs/security-model.md) and [security policy](SECURITY.md)
 - [Architecture Decision Records](docs/adr/)
 - [Milestone reports](docs/reports/) (latest: [LATEST.md](docs/reports/LATEST.md))
 
