@@ -4,7 +4,7 @@ Reusable AI-assisted software engineering framework with agent workflows, skills
 
 [![CI](https://github.com/kstyczen10/ai-workflow-template/actions/workflows/ci.yml/badge.svg)](https://github.com/kstyczen10/ai-workflow-template/actions/workflows/ci.yml)
 
-> **Status:** early development (milestone M3, Agent permissions). See the [roadmap](docs/roadmap.md).
+> **Status:** early development (milestone M4, Hooks). See the [roadmap](docs/roadmap.md).
 
 ## What this is
 

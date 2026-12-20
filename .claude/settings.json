@@ -112,5 +112,79 @@
       "PowerShell(Invoke-WebRequest *)",
       "PowerShell(Invoke-RestMethod *)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv",
+            "args": [
+              "run",
+              "--offline",
+              "--no-sync",
+              "--no-python-downloads",
+              "--project",
+              "${CLAUDE_PROJECT_DIR}",
+              "python",
+              "-I",
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_shell.py"
+            ],
+            "timeout": 10,
+            "onFailure": "block",
+            "statusMessage": "Checking command (guard_shell)"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv",
+            "args": [
+              "run",
+              "--offline",
+              "--no-sync",
+              "--no-python-downloads",
+              "--project",
+              "${CLAUDE_PROJECT_DIR}",
+              "python",
+              "-I",
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/protect_paths.py"
+            ],
+            "timeout": 10,
+            "onFailure": "block",
+            "statusMessage": "Checking path (protect_paths)"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv",
+            "args": [
+              "run",
+              "--offline",
+              "--no-sync",
+              "--no-python-downloads",
+              "--project",
+              "${CLAUDE_PROJECT_DIR}",
+              "python",
+              "-I",
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/format_python.py"
+            ],
+            "timeout": 30,
+            "statusMessage": "Formatting Python (format_python)"
+          }
+        ]
+      }
+    ]
   }
 }

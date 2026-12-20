@@ -22,8 +22,8 @@ In addition to its own acceptance criteria, every milestone must:
 | M0 Foundation | Done (PR #1 merged) |
 | M1 Continuous integration | Done (PR #2 merged; CI on `main` passed) |
 | M2 Agent instructions | Done (PR #4 merged); approval-boundary re-check carried over to M3 |
-| M3 Permissions | Pull request open; core live scenarios passed; context check open |
-| M4 Hooks | Planned |
+| M3 Permissions | Done (PR #5 merged); some live scenarios NOT VERIFIED (see M3 report) |
+| M4 Hooks | PR #6 open; fixes for both independent reviews pushed; awaiting re-review |
 | M5 Spec-Driven workflow and skills | Planned |
 | M6 Subagents | Planned |
 | M7 Demo application `releasenote` | Planned |
@@ -120,16 +120,20 @@ Configuration tests prove the file's content; only live checks prove enforcement
 
 ## M4 Hooks
 
-Scope: `.claude/hooks/*.py` (Bash guard, path protection, Python formatting),
+Scope: `.claude/hooks/*.py` (shell guard, path protection, Python formatting),
 hook registration, `tests/framework/`.
 
 Acceptance criteria:
 
-- [ ] Hook event names, input JSON and exit-code semantics verified against official documentation, including the shell used on Windows.
-- [ ] Every hook script has unit tests that feed JSON on stdin and assert the exit code.
-- [ ] Hook tests pass in CI on Windows and Linux.
-- [ ] Each hook completes in < 2 s.
-- [ ] Manual check: `git push --force` is blocked in a live session.
+- [x] Hook event names, input JSON and exit-code semantics verified against official documentation, including Windows execution (exec form verified live; see M4 report).
+- [x] Every hook script has tests that feed JSON on stdin and assert the exit code, including malformed input, quoted strings, false positives and failures.
+- [x] Hook tests pass in CI on Windows and Linux (run 50691153889; Linux skips 2 Windows-only junction tests).
+- [x] Each hook completes in < 2 s, measured with the registered invocation (about 0.14 s locally).
+- [x] Manual check: `git push --force` is blocked in a live session (isolated repository without a remote).
+- [x] Fail-closed behaviour verified live: crash, timeout, missing script, missing executable.
+- [x] M3 `permissions` block unchanged (hash test).
+- [ ] Hooks verified live on Linux. (NOT VERIFIED; CI ran the hook tests and the registered invocation on Linux.)
+- [x] PR #6 review findings addressed: link-aware path resolution, fail-closed on ambiguity or errors, quoted paths with spaces, network paths rejected before lookup (regression tests; POSIX branches pending Linux CI).
 
 ## M5 Spec-Driven workflow and skills
 

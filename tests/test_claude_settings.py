@@ -34,7 +34,7 @@ def test_schema_reference(settings: dict) -> None:
 
 
 def test_only_expected_keys(settings: dict, permissions: dict) -> None:
-    assert set(settings) == {"$schema", "permissions"}
+    assert set(settings) == {"$schema", "permissions", "hooks"}  # hooks: M4
     assert set(permissions) == {"disableBypassPermissionsMode", "allow", "ask", "deny"}
 
 

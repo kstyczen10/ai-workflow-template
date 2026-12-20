@@ -21,7 +21,8 @@ specific to Claude Code; do not duplicate shared rules here.
 - Before adding native Claude Code configuration (settings, permissions, hooks, skills,
   subagents, MCP), verify its format against the official documentation and record the
   source in the milestone report. Permission rules live in `.claude/settings.json`
-  (`/permissions` lists them); hooks, skills, subagents and MCP are not configured yet.
+  (`/permissions` lists them); hooks in `.claude/hooks/` (`/hooks` lists them, see
+  `docs/security-model.md`); skills, subagents and MCP are not configured yet.
 - A permission prompt or denial is a boundary, not an obstacle: never work around it
   with another tool, shell or script.
 - Run the commands in `AGENTS.md` yourself and report their real output.
