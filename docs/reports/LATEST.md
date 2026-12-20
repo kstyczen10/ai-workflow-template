@@ -1,7 +1,7 @@
 # Latest Milestone: M4 Hooks
 
 - Date: 2026-12-20
-- Status: PR #6 open; CI passed on `42a375d` and `0c4e91a`; independent review findings fixed locally, not yet committed (awaiting approval); not merged
+- Status: PR #6 open; fixes for both independent reviews pushed; final CI result in `M4-hooks.md` section 17; not merged
 - Branch: `feat/hooks` (base `main` at `7dccf90`)
 - Full report: [M4-hooks.md](M4-hooks.md)
 - Previous: [M3-permissions.md](M3-permissions.md). M3 is merged (PR #5); CI on `0b04e14` passed (run 50685308006, 6/6); CI on `main` at `7dccf90` passed.
@@ -32,12 +32,13 @@
   - all 15 mutations caught (two only after tests were added; one was equivalent).
 - Registered invocation: about 0.14 s per call; the test enforces < 2 s (also passed on Linux in CI).
 
-## PR #6 review follow-up (local, not committed)
+## PR #6 review follow-ups (`28f9497` and the second-review commit)
 
 - **Path resolution:** links are now followed before `..` is collapsed, and three forms of each path are checked. Ambiguous paths and resolution failures block (the formatter skips them).
 - **Quoted paths with spaces:** they are checked in shell commands; commit messages stay allowed.
 - **Network paths:** UNC, device and URL paths are rejected before any file system lookup. Mock-based tests show that no lookup happens.
-- **Tests:** 320 hook tests, 369 in total, pass locally on Python 3.12 and 3.13.
+- **Second review:** the network-lookup mocks are scoped to the hook call (this fixes the Linux CI failure); quoted relative paths with spaces are checked for commands that take file paths (`cat`, `cp`, `Get-Content` and others).
+- **Tests:** 341 hook tests, 390 in total, pass locally on Python 3.12 and 3.13.
 - **Not yet verified:** the POSIX branches of the new tests (pending Linux CI), and the normalise-then-resolve mutation on Linux (NOT VERIFIED).
 
 ## NOT VERIFIED
@@ -48,6 +49,6 @@
 
 ## Awaiting human approval
 
-1. Commit and push the PR #6 review fixes; then the independent re-review of PR #6.
+1. Independent re-review of PR #6; human merge decision.
 2. Merge (human only). Enable private vulnerability reporting; delete scratch repositories.
 3. Then M5.

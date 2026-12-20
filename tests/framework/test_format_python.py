@@ -9,7 +9,7 @@ from pathlib import Path
 import _hooklib
 import format_python
 import pytest
-from conftest import MALFORMED_INPUTS, event, run_hook
+from conftest import MALFORMED_INPUTS, call_without_filesystem, event, run_hook
 
 UGLY = "x = {  'a':1 }\n"
 PRETTY = 'x = {"a": 1}\n'
@@ -209,20 +209,25 @@ def test_link_followed_by_parent_never_formats_an_unrelated_file(
         "file://server/share/module.py",
     ],
 )
-def test_network_path_is_skipped_without_lookup(raw: str, project: Path, filesystem_calls) -> None:
+def test_network_path_is_skipped_without_lookup(raw: str, project: Path) -> None:
     payload = post_edit(Path("placeholder.py"))
     payload["tool_input"]["file_path"] = raw
-    path, reason = format_python.target(payload, str(project))
+    result, error, calls = call_without_filesystem(format_python.target, payload, str(project))
+    assert calls == []
+    assert error is None
+    path, reason = result
     assert path is None
     assert "network" in reason
-    assert filesystem_calls == []
 
 
-def test_network_project_dir_is_skipped_without_lookup(filesystem_calls) -> None:
+def test_network_project_dir_is_skipped_without_lookup() -> None:
     payload = post_edit(Path("C:/project/module.py"))
-    path, _reason = format_python.target(payload, "\\\\server\\share\\project")
-    assert path is None
-    assert filesystem_calls == []
+    result, error, calls = call_without_filesystem(
+        format_python.target, payload, "\\\\server\\share\\project"
+    )
+    assert calls == []
+    assert error is None
+    assert result[0] is None
 
 
 def test_resolution_error_skips(monkeypatch: pytest.MonkeyPatch, project: Path) -> None:

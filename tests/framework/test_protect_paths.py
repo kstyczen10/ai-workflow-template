@@ -4,13 +4,20 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
 import _hooklib
 import protect_paths
 import pytest
-from conftest import MALFORMED_INPUTS, event, is_event_for_other_tool, run_hook
+from conftest import (
+    MALFORMED_INPUTS,
+    call_without_filesystem,
+    event,
+    is_event_for_other_tool,
+    run_hook,
+)
 
 HOME = os.path.expanduser("~")
 
@@ -163,18 +170,28 @@ NETWORK_PATHS = [
 
 @pytest.mark.parametrize("raw", NETWORK_PATHS)
 @pytest.mark.parametrize("tool", ["Read", "Write", "Grep"])
-def test_network_paths_are_rejected_without_lookup(raw: str, tool: str, filesystem_calls) -> None:
+def test_network_paths_are_rejected_without_lookup(raw: str, tool: str) -> None:
     field = "path" if tool == "Grep" else "file_path"
-    with pytest.raises(_hooklib.PathResolutionError, match=r"network|URL"):
-        protect_paths.check(event(tool, {field: raw, "pattern": "x", "content": "x"}))
-    assert filesystem_calls == []
+    payload = event(tool, {field: raw, "pattern": "x", "content": "x"})
+    _result, error, calls = call_without_filesystem(protect_paths.check, payload)
+    assert calls == []
+    assert isinstance(error, _hooklib.PathResolutionError)
+    assert re.search(r"network|URL", str(error))
 
 
-def test_relative_path_under_network_cwd_is_rejected_without_lookup(filesystem_calls) -> None:
+def test_relative_path_under_network_cwd_is_rejected_without_lookup() -> None:
     payload = event("Read", {"file_path": "notes.txt"}, cwd="\\\\server\\share")
-    with pytest.raises(_hooklib.PathResolutionError):
-        protect_paths.check(payload)
-    assert filesystem_calls == []
+    _result, error, calls = call_without_filesystem(protect_paths.check, payload)
+    assert calls == []
+    assert isinstance(error, _hooklib.PathResolutionError)
+
+
+def test_lookup_recorder_detects_file_system_access(tmp_path: Path) -> None:
+    """Guard against a vacuous recorder: a local path must be seen being resolved."""
+    payload = event("Read", {"file_path": str(tmp_path / "notes.txt")})
+    _result, error, calls = call_without_filesystem(protect_paths.check, payload)
+    assert calls
+    assert isinstance(error, _hooklib.PathResolutionError)
 
 
 def test_network_path_blocks_end_to_end() -> None:

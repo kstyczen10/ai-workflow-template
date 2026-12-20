@@ -89,6 +89,15 @@ BLOCKED_BASH = [
     'cp "./My Keys/server.pem" backup.pem',
     'less "~/Cloud Drive/.aws/credentials"',
     'cat "../Shared Folder/.env.production"',
+    # Second review: quoted relative paths with spaces, no ./ or ../ prefix
+    'cat "My Docs/.env"',
+    "less 'project files/.env.local'",
+    'cp "Shared Keys/server.pem" /tmp/out',
+    'head -n 3 "backup dir/secrets/token.txt"',
+    'tail --lines=5 "old config/.aws/credentials"',
+    'source "my env/.env"',
+    'tar czf out.tgz "home copy/.ssh"',
+    'cat "My Docs/notes.txt" "My Docs/.env"',
 ]
 
 ALLOWED_BASH = [
@@ -127,6 +136,13 @@ ALLOWED_BASH = [
     'git commit -m "docs: mention ~/.ssh setup in the guide"',
     "echo 'see ./docs for secrets handling'",
     'cat "/home/me/My Docs/notes.txt"',
+    'cat "My Docs/notes.txt"',
+    'cp "Shared Docs/report.pdf" out.pdf',
+    'git commit -m "move My Docs/.env handling to config"',
+    'git commit --message="ignore Shared Keys/server.pem in docs"',
+    'echo "copy My Docs/.env manually"',
+    'printf "%s\\n" "see secrets dir/README"',
+    'gh pr create --title "Handle My Docs/.env paths" --body "Fixes quoted paths"',
     'git commit -m "stop tracking config/.env"',
     'git commit -m "remove docs/secrets/notes"',
     'git commit -m "rename the cert to server.pem"',
@@ -159,6 +175,9 @@ BLOCKED_POWERSHELL = [
     "Get-Content 'C:\\Users\\Me\\My Files\\.ssh\\id_ed25519'",
     'Get-Content "C:/Users/Me/Some Dir/.env"',
     'Copy-Item "D:\\Old Backups\\secrets\\a.txt" .',
+    'Get-Content "My Files\\.ssh\\id_ed25519"',
+    "type 'Old Backups\\.env'",
+    'Copy-Item -Path "Shared Keys\\server.key" -Destination out.txt',
 ]
 
 ALLOWED_POWERSHELL = [
@@ -170,6 +189,8 @@ ALLOWED_POWERSHELL = [
     "git log --oneline -5",
     'git commit -m "Remove secrets/ mention from docs"',
     'Get-Content "C:\\Users\\Me\\My Files\\notes.txt"',
+    'Get-Content "My Files\\notes.txt"',
+    'Write-Output "copy My Files\\.env by hand"',
 ]
 
 

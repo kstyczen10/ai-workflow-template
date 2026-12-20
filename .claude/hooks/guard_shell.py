@@ -57,6 +57,21 @@ NETWORK = {
 }
 POWERSHELL_DELETE = {"remove-item", "ri", "rm", "del", "erase", "rd", "rmdir"}
 EVALUATORS = {"eval", "invoke-expression", "iex"}
+# Commands whose arguments are file paths: a quoted argument with spaces is checked
+# as a path even without a leading `/`, `./` or drive (for example "My Docs/.env").
+PATH_COMMANDS = {
+    # POSIX viewers, copiers and editors
+    "cat", "tac", "less", "more", "head", "tail", "nl", "od", "xxd", "hexdump",
+    "strings", "base64", "file", "stat", "wc", "sort", "uniq", "cut", "diff", "cmp",
+    "cp", "mv", "ln", "install", "rsync", "scp", "tar", "zip", "unzip", "gzip",
+    "touch", "chmod", "chown", "tee", "source", ".", "nano", "vi", "vim", "view",
+    "emacs", "code", "open", "xdg-open", "ls", "dir",
+    # PowerShell and cmd
+    "get-content", "gc", "type", "set-content", "sc", "add-content", "ac",
+    "out-file", "copy-item", "cpi", "copy", "move-item", "mi", "move",
+    "get-item", "gi", "get-childitem", "gci", "import-csv", "notepad", "start",
+    "invoke-item", "ii",
+}  # fmt: skip
 GIT_OPTIONS_WITH_VALUE = {
     "-C",
     "-c",
@@ -230,18 +245,20 @@ def skip_wrappers(words: list[str]) -> list[str]:
     return words[index:]
 
 
-def protected_word_reason(word: str) -> str | None:
+def protected_word_reason(word: str, path_argument: bool = False) -> str | None:
     """Return why a shell word names a protected file, or None.
 
     A word without whitespace is checked as a path. A word with whitespace (a quoted
-    argument) is checked only if it starts like a path (`/`, `~`, `./`, `../`,
+    argument) is checked if the command takes file paths (`path_argument`) or if it
+    starts like a path (`/`, `~`, `./`, `../`,
     `C:\\`, `\\\\`), so `"/home/me/My Docs/.env"` is caught while quoted prose such as
     a commit message (`"fix: ignore .env files"`) is left alone.
     """
     candidate = word.split("=", 1)[-1] if word.startswith("-") else word
     if not candidate.strip() or "\n" in candidate:
         return None
-    if any(char.isspace() for char in candidate) and not PATH_START.match(candidate):
+    has_space = any(char.isspace() for char in candidate)
+    if has_space and not path_argument and not PATH_START.match(candidate):
         return None
     return secret_reason(candidate)
 
@@ -322,8 +339,9 @@ def check_segment(words: list[str], dialect: str, depth: int) -> None:
         return
     name, args = program_name(words[0]), words[1:]
 
+    path_arguments = name in PATH_COMMANDS
     for word in args:
-        reason = protected_word_reason(word)
+        reason = protected_word_reason(word, path_arguments)
         if reason:
             raise Blocked(f"command references a protected file: {reason}")
 

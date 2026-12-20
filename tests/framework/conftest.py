@@ -130,26 +130,37 @@ FILESYSTEM_FUNCTIONS = (
 )
 
 
-@pytest.fixture
-def filesystem_calls(monkeypatch):
-    """Replace file system lookups with recorders that fail; yields the call log.
+def call_without_filesystem(func, *args):
+    """Call `func(*args)` with every file system lookup replaced by a failing recorder.
 
-    Used to prove that network (UNC) paths are rejected before any lookup that
-    could contact a remote host. No real network access happens in these tests.
+    The recorders are installed only for the duration of this one call and restored
+    before the caller (or pytest) does anything else, so every recorded call was made
+    by the code under test. Returns (result, exception, calls). Used to prove that
+    network (UNC) paths are rejected before any lookup that could contact a remote
+    host; no real network access happens in these tests.
     """
-    import importlib
-
     calls: list[tuple[str, tuple]] = []
 
     def recorder(name: str):
-        def record(*args, **_kwargs):
-            calls.append((name, args))
+        def record(*call_args, **_kwargs):
+            calls.append((name, call_args))
             raise OSError(f"unexpected file system access: {name}")
 
         return record
 
-    with monkeypatch.context() as patch:
-        for module_name, attribute in FILESYSTEM_FUNCTIONS:
-            module = importlib.import_module(module_name.replace("os.path", os.path.__name__))
-            patch.setattr(module, attribute, recorder(f"{module_name}.{attribute}"))
-        yield calls
+    saved = []
+    for module_name, attribute in FILESYSTEM_FUNCTIONS:
+        module = os.path if module_name == "os.path" else os
+        saved.append((module, attribute, getattr(module, attribute)))
+    try:
+        for module, attribute, _original in saved:
+            module_name = "os.path" if module is os.path else "os"
+            setattr(module, attribute, recorder(f"{module_name}.{attribute}"))
+        try:
+            result, error = func(*args), None
+        except Exception as exc:
+            result, error = None, exc
+    finally:
+        for module, attribute, original in saved:
+            setattr(module, attribute, original)
+    return result, error, calls

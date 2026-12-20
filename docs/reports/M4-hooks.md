@@ -6,7 +6,7 @@
 |---|---|
 | Milestone | M4 Hooks |
 | Date | 2026-12-20 |
-| Status | PR #6 open; CI passed on `42a375d` and `0c4e91a`; independent review findings addressed locally (section 16), not yet committed (awaiting approval); not merged |
+| Status | PR #6 open; first review fixes in `28f9497` (section 16), second review fixes in section 17; final CI recorded in section 17; not merged |
 | Branch | `feat/hooks` (from `main` at `7dccf90`) |
 | Reviewer | Pending human review |
 
@@ -282,6 +282,7 @@ Verification (local, Windows, 2026-12-21):
 | Mutation: network check removed / resolution errors downgraded / formatter network check removed / guard skips quoted paths / guard checks all quoted text | 3 / 2 / 4 / 7 / 3 failed (caught) | [Verified] |
 | Mutation: old normalise-then-resolve order | **Survives on Windows**, where both orders give the same result. The POSIX tests target it, but this mutation was not run on Linux. | NOT VERIFIED |
 | POSIX branches of the new tests (symlink plus `..`, `..` after a missing directory) | Run only in Linux CI, which is pending until the fixes are pushed | Pending |
+| CI run 50693759883 on `28f9497` | Lint, secret scan and Windows 3.12/3.13 passed. Linux 3.12 and 3.13: 1 failed, 364 passed, 4 skipped. The global mock in `test_network_paths_are_rejected_without_lookup[Read-\\\\server...]` also recorded `lstat` calls on the virtual environment path that the hook did not make. Fixed in section 17. | Failed |
 | Python 3.13 on Windows: `os.path.isabs('/project')` is now False | First run of the 3.13 suite: 12 failed. Fixed by treating rooted paths as anchored on both versions, then 369 passed. | [Verified] |
 | M3 `permissions` block | Unchanged (hash test) | [Verified] |
 | Quality gates (see below) | Pass | [Verified] |
@@ -290,3 +291,35 @@ Live checks before the fixes still apply. The new behaviour was not re-checked i
 live Claude Code session; it is NOT VERIFIED live. Residual limits: mapped network
 drives and reparse points to network shares cannot be recognised from the text
 (`docs/security-model.md`, gap 12).
+
+## 17. Second review follow-up (2026-12-21)
+
+The second independent review confirmed the first fixes with synthetic regressions.
+It raised two remaining items.
+
+| Item | Fix | Regression tests |
+|---|---|---|
+| Linux CI: the file system mock captured internal `lstat` calls | Replaced the global fixture with `call_without_filesystem`. It installs the failing recorders only for the single hook call and restores them before pytest asserts. Assertions are unchanged (`calls == []`). No test is skipped. A locally reverted intermediate fix that filtered calls by stack frame was dropped. | Network-path tests in `protect_paths` and the formatter now use the scoped helper. A new control test shows the recorder does see lookups for a local path. Mutation check: with all network checks in `resolve_path` removed, 19 tests fail. |
+| Quoted relative paths with spaces and no `./` or `../` prefix were ignored | For commands that take file paths (`PATH_COMMANDS`: `cat`, `less`, `cp`, `tar`, `source`, `Get-Content`, `Copy-Item` and others), every quoted argument is checked as a path. Other commands keep the path-start rule, so prose and commit messages stay allowed. | 8 Bash and 3 PowerShell blocked cases, 9 allowed cases (commit messages, `--message=`, `echo`, `printf`, `gh pr create --title`, `Write-Output`, non-secret paths). Mutation checks: `PATH_COMMANDS` ignored makes 11 tests fail; treating all quoted text as paths makes 3 fail. |
+
+Residual parsing limits are documented in `docs/security-model.md`. A quoted relative
+path with spaces is not detected when it is passed to a command outside
+`PATH_COMMANDS` (for example `python`, or `grep` with a pattern). A quoted message
+that starts like a path is blocked.
+
+Verification (local, Windows, 2026-12-21):
+
+| Check | Result | Status |
+|---|---|---|
+| Full suite, Python 3.12 and 3.13 | 390 passed (341 hook tests); coverage 100% | [Verified] |
+| Ruff check and format, `uv lock --check`, pre-commit, settings schema | Pass | [Verified] |
+| M3 `permissions` and `.claude/settings.json` | Unchanged since `0c4e91a` (hash test) | [Verified] |
+| CI on the pushed commit | Recorded below after the run | Pending |
+
+Remaining manual checks (NOT VERIFIED):
+- hooks live on Linux;
+- the review fixes in a live Claude Code session;
+- a fresh `default`-mode session;
+- the `/hooks` listing;
+- the `disableAllHooks` recovery;
+- the earlier M2 and M3 manual items listed in `LATEST.md`.

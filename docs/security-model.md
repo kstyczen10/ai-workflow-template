@@ -67,10 +67,15 @@ returns (official hooks documentation, read 2026-12-20).
 Shell analysis is best effort and errs towards blocking: a command that cannot be
 parsed is blocked, and a word that names a secret file blocks the whole command
 (for example `echo .env`). Quoted text is one word, so `git commit -m "rm -rf"` is allowed.
-A quoted word that contains spaces is checked as a path only if it starts like one
-(`/`, `~`, `./`, `../`, `C:\`, `\\`): `cat "/home/me/My Docs/.env"` is blocked, while
-`git commit -m "stop tracking config/.env"` is allowed. A quoted message that starts
-like a path (for example `-m "/tmp/.env is ignored"`) is blocked.
+A quoted word that contains spaces is checked as a path when the command takes file
+paths (`cat`, `less`, `cp`, `tar`, `source`, `Get-Content`, `Copy-Item` and similar),
+or when the word starts like a path (`/`, `~`, `./`, `../`, `C:\`, `\\`). So
+`cat "My Docs/.env"` and `cat "/home/me/My Docs/.env"` are blocked, while
+`git commit -m "stop tracking My Docs/.env"` and `echo "copy My Docs/.env"` are
+allowed. Residual parsing limits: a quoted relative path with spaces passed to a
+command outside that list (for example `python "My Docs/.env"` or `grep x "My
+Docs/.env"`) is not detected; a quoted message that starts like a path (for example
+`-m "/tmp/.env is ignored"`) is blocked.
 
 **Path semantics.** On POSIX, `link/../file` follows `link` first, so the result can
 differ from the text; on Windows, `..` is collapsed before the path is opened. The

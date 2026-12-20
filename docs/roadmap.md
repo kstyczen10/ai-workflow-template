@@ -23,7 +23,7 @@ In addition to its own acceptance criteria, every milestone must:
 | M1 Continuous integration | Done (PR #2 merged; CI on `main` passed) |
 | M2 Agent instructions | Done (PR #4 merged); approval-boundary re-check carried over to M3 |
 | M3 Permissions | Done (PR #5 merged); some live scenarios NOT VERIFIED (see M3 report) |
-| M4 Hooks | PR #6 open; review findings fixed locally (not committed); awaiting approval and re-review |
+| M4 Hooks | PR #6 open; fixes for both independent reviews pushed; awaiting re-review |
 | M5 Spec-Driven workflow and skills | Planned |
 | M6 Subagents | Planned |
 | M7 Demo application `releasenote` | Planned |
