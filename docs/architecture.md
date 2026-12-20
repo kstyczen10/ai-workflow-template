@@ -16,7 +16,7 @@ milestone; see [roadmap.md](roadmap.md) for what exists today.
 ```
 ai-workflow-template/
 ├── AGENTS.md                    # [CONVENTION] cross-agent instructions, source of truth   (M2)
-├── CLAUDE.md                    # [NATIVE] short; imports AGENTS.md [VERIFY import syntax]  (M2)
+├── CLAUDE.md                    # [NATIVE] short; first line imports AGENTS.md (verified)  (M2)
 ├── README.md
 ├── LICENSE
 ├── CONTRIBUTING.md                                                                          (M9)
@@ -35,6 +35,7 @@ ai-workflow-template/
 ├── docs/
 │   ├── requirements.md, architecture.md, roadmap.md                                         (M0)
 │   ├── quality-gates.md         # local commands, pre-commit, CI jobs, branch protection    (M1)
+│   ├── context-engineering.md   # context layers, loading rules, resuming work             (M2)
 │   ├── adr/                     # Architecture Decision Records                             (M0+)
 │   ├── reports/                 # [CONVENTION] milestone reports + LATEST.md (ADR-0006)     (M0+)
 │   └── ...                      # workflow, context engineering, security model, agents     (M2+)
@@ -74,8 +75,9 @@ agents; the human or the main session decides when a reviewer runs.
 
 1. **Always-loaded layer, kept minimal**: `CLAUDE.md` importing `AGENTS.md`
    (commands, conventions, structure, prohibitions; no tutorials).
-   [VERIFY]: Claude Code does not read `AGENTS.md` natively as far as known;
-   the import approach must be confirmed in documentation.
+   Verified in M2: Claude Code reads `AGENTS.md` by itself only when no
+   `CLAUDE.md` exists, so `CLAUDE.md` starts with an `@AGENTS.md` import
+   (see [context-engineering.md](context-engineering.md) and ADR-0008).
 2. **On-demand layer**: `docs/` and `specs/NNN-*/`. `AGENTS.md` contains an index
    ("when doing X, read Y").
 3. **Procedural layer**: skills load full instructions only when invoked.
@@ -96,7 +98,7 @@ push, and every merge. Agents never merge.
 ## Git workflow
 
 - GitHub Flow: protected `main`, short-lived branches `feat/`, `fix/`, `docs/`,
-  `chore/`.
+  `chore/`, `ci/`.
 - Conventional Commits; squash merge.
 - Pull request template with spec link, quality gate checklist, AI assistance
   disclosure and verification steps (M1).
