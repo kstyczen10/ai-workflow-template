@@ -1,7 +1,7 @@
 # Latest Milestone: M4 Hooks
 
 - Date: 2026-12-20
-- Status: Committed and pushed; pull request open; CI pending at the time of writing (see the pull request checks); not merged
+- Status: PR #6 open; CI run 50691153889 on `42a375d`: 6/6 jobs passed (Linux 311 passed + 2 Windows-only junction tests skipped; Windows 313 passed; Python 3.12 and 3.13); awaiting independent review; not merged
 - Branch: `feat/hooks` (base `main` at `7dccf90`)
 - Full report: [M4-hooks.md](M4-hooks.md)
 - Previous: [M3-permissions.md](M3-permissions.md). M3 is merged (PR #5); CI on `0b04e14` passed (run 50685308006, 6/6); CI on `main` at `7dccf90` passed.
@@ -30,7 +30,7 @@
 - Tests:
   - 313 pass on Python 3.12 and 3.13 (264 hook tests, none skipped), plus Ruff, pre-commit, links and the schema (exit 0);
   - all 15 mutations caught (two only after tests were added; one was equivalent).
-- Registered invocation: about 0.14 s per call; the test enforces < 2 s.
+- Registered invocation: about 0.14 s per call; the test enforces < 2 s (also passed on Linux in CI).
 
 ## NOT VERIFIED
 
@@ -40,6 +40,6 @@
 
 ## Awaiting human approval
 
-1. Independent review of the M4 pull request and its CI results (Windows and Linux).
+1. Independent review of PR #6.
 2. Merge (human only). Enable private vulnerability reporting; delete scratch repositories.
 3. Then M5.

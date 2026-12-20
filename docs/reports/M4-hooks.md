@@ -6,7 +6,7 @@
 |---|---|
 | Milestone | M4 Hooks |
 | Date | 2026-12-20 |
-| Status | Committed and pushed with approval (2026-12-20); pull request open; CI pending at the time of writing (see the pull request checks); not merged |
+| Status | PR #6 open; CI run 50691153889 on `42a375d`: 6/6 jobs passed (Linux 311 passed + 2 Windows-only junction tests skipped; Windows 313 passed; Python 3.12 and 3.13); awaiting independent review; not merged |
 | Branch | `feat/hooks` (from `main` at `7dccf90`) |
 | Reviewer | Pending human review |
 
@@ -42,7 +42,7 @@ Hooks are **not a sandbox**.
 - [x] Live checks in an isolated repository without a remote.
 - [x] ADR-0010; security model, architecture, quality gates, `CLAUDE.md`, README, roadmap, `LATEST.md`.
 - [x] Commit, push and pull request (approved 2026-12-20).
-- [ ] CI result on the pushed commit (pending at the time of writing).
+- [x] CI run 50691153889 on `42a375d`: 6/6 jobs passed (Linux 311 passed + 2 Windows-only junction tests skipped; Windows 313 passed; Python 3.12 and 3.13).
 - [ ] Live check on Linux (NOT VERIFIED).
 
 ## 4. Files
@@ -229,13 +229,13 @@ NOT VERIFIED:
 |---|---|---|
 | Hook mechanics verified against documentation, including Windows | Met | Sections 5, 7 |
 | Tests feed JSON on stdin and assert exit codes | Met | `tests/framework/` |
-| Hook tests pass in CI on Windows and Linux | Pending | Local Windows only; CI after push |
+| Hook tests pass in CI on Windows and Linux | Met | CI run 50691153889 on `42a375d`: 6/6 jobs passed (Linux 311 passed + 2 Windows-only junction tests skipped; Windows 313 passed; Python 3.12 and 3.13) |
 | Each hook < 2 s with the registered invocation | Met | ~0.14 s median; test enforces < 2 s |
 | `git push --force` blocked in a live session | Met | Section 7 |
 | Fail-closed: crash, timeout, missing script, missing executable | Met | Section 7 probes |
 | M3 permissions unchanged | Met | Hash test |
 | No installs or network by hooks | Met (by construction and tests) | Section 8 |
-| Live check on Linux | NOT VERIFIED | - |
+| Live check on Linux | NOT VERIFIED | CI ran the registered uv invocation on Linux (exit codes, < 2 s), but not in a live Claude Code session |
 
 ## 13. Git status
 
@@ -243,10 +243,10 @@ NOT VERIFIED:
 |---|---|
 | Branch | `feat/hooks` |
 | Base | `main` at `7dccf90` |
-| Commits in this milestone | `feat: add Claude Code guard and formatting hooks (M4)` (SHA in the pull request) |
+| Commits in this milestone | `42a375d` `feat: add Claude Code guard and formatting hooks (M4)`; `docs: record M4 CI results` (SHA in PR #6) |
 | Working tree | Clean after the commit |
 | Pushed | `feat/hooks` pushed with approval; never to `main` |
-| Pull request | Opened against `main`; not merged |
+| Pull request | PR #6 against `main`; not merged |
 
 ## 14. Recommended next steps
 

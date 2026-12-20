@@ -23,7 +23,7 @@ In addition to its own acceptance criteria, every milestone must:
 | M1 Continuous integration | Done (PR #2 merged; CI on `main` passed) |
 | M2 Agent instructions | Done (PR #4 merged); approval-boundary re-check carried over to M3 |
 | M3 Permissions | Done (PR #5 merged); some live scenarios NOT VERIFIED (see M3 report) |
-| M4 Hooks | Pull request open; local tests and Windows live checks passed; awaiting review |
+| M4 Hooks | PR #6 open; CI passed (Windows, Linux); awaiting review |
 | M5 Spec-Driven workflow and skills | Planned |
 | M6 Subagents | Planned |
 | M7 Demo application `releasenote` | Planned |
@@ -127,12 +127,12 @@ Acceptance criteria:
 
 - [x] Hook event names, input JSON and exit-code semantics verified against official documentation, including Windows execution (exec form verified live; see M4 report).
 - [x] Every hook script has tests that feed JSON on stdin and assert the exit code, including malformed input, quoted strings, false positives and failures.
-- [ ] Hook tests pass in CI on Windows and Linux. (Pass locally on Windows, Python 3.12 and 3.13; CI pending until pushed.)
+- [x] Hook tests pass in CI on Windows and Linux (run 50691153889; Linux skips 2 Windows-only junction tests).
 - [x] Each hook completes in < 2 s, measured with the registered invocation (about 0.14 s locally).
 - [x] Manual check: `git push --force` is blocked in a live session (isolated repository without a remote).
 - [x] Fail-closed behaviour verified live: crash, timeout, missing script, missing executable.
 - [x] M3 `permissions` block unchanged (hash test).
-- [ ] Hooks verified live on Linux. (NOT VERIFIED; CI runs the hook tests on Linux.)
+- [ ] Hooks verified live on Linux. (NOT VERIFIED; CI ran the hook tests and the registered invocation on Linux.)
 
 ## M5 Spec-Driven workflow and skills
 
