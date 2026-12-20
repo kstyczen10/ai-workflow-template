@@ -26,10 +26,10 @@ ai-workflow-template/
 ├── .pre-commit-config.yaml                                                                  (M1)
 ├── Dockerfile, .dockerignore                                                                (M8)
 ├── .claude/
-│   ├── settings.json            # [NATIVE] permissions (M3, verified); hooks added in M4    (M3, M4)
+│   ├── settings.json            # [NATIVE] permissions (M3) and hook registration (M4)     (M3, M4)
 │   ├── agents/                  # [NATIVE] subagents                                        (M6)
 │   ├── skills/                  # [NATIVE] skills                                           (M5)
-│   └── hooks/                   # [CONVENTION] Python scripts invoked by hooks              (M4)
+│   └── hooks/                   # [CONVENTION] guard_shell, protect_paths, format_python   (M4)
 ├── .mcp.example.json            # optional MCP example, inactive by default                 (M9)
 ├── .github/                     # workflows, PR template, dependabot                        (M1)
 ├── docs/
@@ -51,7 +51,8 @@ Key layout decisions:
 
 - **`src/` layout** prevents accidental imports from the working directory.
 - **Hooks are Python scripts**, not shell scripts: one implementation for
-  Windows, Linux and macOS, unit-testable with pytest.
+  Windows, Linux and macOS, unit-testable with pytest. They are registered in exec
+  form through `uv run --offline --no-sync` ([ADR-0010](adr/0010-claude-code-hooks.md)).
 - **No `Makefile`**: commands are invoked as `uv run ...` and listed in
   `AGENTS.md` and the README.
 - **MCP is an example file**, not an active `.mcp.json`, so cloning the template
@@ -110,7 +111,7 @@ push, and every merge. Agents never merge.
 
 | Level | When | What | Blocking |
 |---|---|---|---|
-| L0 Hooks | During agent work | Format edited Python file, Bash guard, path protection | Yes (guards) |
+| L0 Hooks | During agent work | Format edited Python file, shell guard, path protection (M4) | Yes (guards) |
 | L1 pre-commit | `git commit` | Ruff, secret scan, YAML/TOML checks | Yes |
 | L2 CI | Pull request | Ruff, pytest + coverage, Windows/Linux x 3.12/3.13 matrix, Docker build, secret scan | Yes |
 | L3 AI review | Before pull request | `code-reviewer`, `security-reviewer` | No (advisory) |

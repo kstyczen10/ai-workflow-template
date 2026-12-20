@@ -1,7 +1,15 @@
 # Quality Gates
 
-How changes are checked before they reach `main`. Levels L0 (agent hooks) and
-L3 (AI review) are added in later milestones; see [architecture.md](architecture.md).
+How changes are checked before they reach `main`. Level L0 (agent hooks) exists
+since M4; L3 (AI review) is added in a later milestone; see [architecture.md](architecture.md).
+
+## L0: Claude Code hooks (`.claude/hooks/`)
+
+Run by Claude Code during agent work, not by Git or CI. `guard_shell.py` and
+`protect_paths.py` block dangerous shell commands and protected paths (fail-closed);
+`format_python.py` runs `ruff format` on edited Python files (fail-open). CI runs
+their tests in `tests/framework/` on Windows and Linux. Details and limits:
+[security-model.md](security-model.md), [ADR-0010](adr/0010-claude-code-hooks.md).
 
 ## Local commands
 
@@ -57,7 +65,9 @@ The threshold (`fail_under = 90` in `pyproject.toml`) applies to the
 combined figure for statements and branches, not two separate percentages.
 The gate is only as meaningful as the tests behind it: tests must assert
 behaviour, not merely execute lines. The current 100% covers a one-statement
-package and says nothing yet about demo or hook behaviour.
+package and says nothing yet about demo or hook behaviour. Hook scripts are outside
+the gate's scope; their behaviour is covered by `tests/framework/` (including mutation
+checks recorded in the M4 report).
 
 ## Reproducibility limits
 

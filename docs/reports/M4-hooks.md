@@ -1,0 +1,261 @@
+# Milestone Report: M4 Hooks
+
+## 1. Summary
+
+| Field | Value |
+|---|---|
+| Milestone | M4 Hooks |
+| Date | 2026-12-20 |
+| Status | Committed and pushed with approval (2026-12-20); pull request open; CI pending at the time of writing (see the pull request checks); not merged |
+| Branch | `feat/hooks` (from `main` at `7dccf90`) |
+| Reviewer | Pending human review |
+
+M4 adds three Claude Code hooks: `guard_shell.py` and `protect_paths.py` (PreToolUse,
+fail-closed) and `format_python.py` (PostToolUse, fail-open). They are registered in
+`.claude/settings.json` in exec form through `uv run --offline --no-sync`, and the M3
+`permissions` block is unchanged. 264 hook tests cover JSON input, exit codes, quoted
+strings, false positives, malformed input, symbolic links, Windows junctions, failures
+and execution time. Mutation checks were run, and all 313 tests pass on Python 3.12 and
+3.13. Live in this session on Windows, the hooks blocked force pushes, `rm -fr`,
+`Remove-Item`, a `.env` read outside the project and a write under `.git/`, and the
+formatter reformatted a demo file. Probe hooks showed the fail-closed behaviour.
+Hooks are **not a sandbox**.
+
+## 2. Objectives and scope
+
+- Objective: a second, stricter guard layer on top of the M3 permission rules, plus
+  automatic Python formatting, portable between Windows and Linux.
+- In scope: approved M4 plan and the review conditions: exec form, path normalisation,
+  symlink and junction protection, no installs or network access, fail-closed checks,
+  timing with the registered invocation, harmless live tests.
+- Out of scope: changes to M3 permissions, CI workflows or quality-gate thresholds;
+  skills, subagents and MCP (M5 and later).
+
+## 3. Completed tasks
+
+- [x] `main` synchronised (`7dccf90`, PR #5 merged); CI on `main` passed; branch `feat/hooks` created.
+- [x] Hook mechanics verified against the official documentation (section 5).
+- [x] Live probes (scoped, harmless) for exec form, `if` filtering, `${CLAUDE_PROJECT_DIR}` substitution, arguments with spaces, and fail-closed behaviour.
+- [x] `_hooklib.py`, `guard_shell.py`, `protect_paths.py`, `format_python.py`.
+- [x] Registration in `.claude/settings.json`; `permissions` unchanged (hash test).
+- [x] Tests in `tests/framework/` (264); mutation checks.
+- [x] Live checks in an isolated repository without a remote.
+- [x] ADR-0010; security model, architecture, quality gates, `CLAUDE.md`, README, roadmap, `LATEST.md`.
+- [x] Commit, push and pull request (approved 2026-12-20).
+- [ ] CI result on the pushed commit (pending at the time of writing).
+- [ ] Live check on Linux (NOT VERIFIED).
+
+## 4. Files
+
+| Change | Path | Purpose |
+|---|---|---|
+| Created | `.claude/hooks/_hooklib.py` | Input parsing and validation, fail-closed runner, path helpers |
+| Created | `.claude/hooks/guard_shell.py` | PreToolUse guard for Bash and PowerShell commands |
+| Created | `.claude/hooks/protect_paths.py` | PreToolUse guard for file tools |
+| Created | `.claude/hooks/format_python.py` | PostToolUse `ruff format` for edited Python files |
+| Modified | `.claude/settings.json` | `hooks` key added (74 lines added, none removed) |
+| Created | `tests/framework/` (`conftest.py` and 4 test modules) | Hook and registration tests |
+| Modified | `tests/test_claude_settings.py` | Allows the new top-level `hooks` key |
+| Created | `docs/adr/0010-claude-code-hooks.md` | Decision record |
+| Modified | `docs/security-model.md` | Guard hooks section; gaps 1, 3, 4 narrowed; gaps 10-11; scenarios 8-11 |
+| Modified | `docs/architecture.md`, `docs/quality-gates.md`, `CLAUDE.md`, `README.md` | Hooks documented; status M4 |
+| Modified | `docs/roadmap.md` | M3 done; M4 status and criteria |
+| Modified | `docs/reports/LATEST.md` | Now summarises M4; M3 outcome corrected (merged, CI passed) |
+| Created | `docs/reports/M4-hooks.md` | This report |
+
+Previous reports are unchanged. The M3 report shows CI on `0b04e14` as pending
+because it was written before that CI run. The result (run 50685308006, 6/6 passed) is
+recorded here and in `LATEST.md`.
+
+## 5. Decisions
+
+| Decision | Rationale | Record |
+|---|---|---|
+| Exec form: `uv` + `args` (`run --offline --no-sync --no-python-downloads --project ${CLAUDE_PROJECT_DIR} python -I <hook>`) | No shell quoting, so paths with spaces are safe; one entry for Windows and Linux; no installs or network | ADR-0010 |
+| Guards fail closed (exit 2 + `onFailure: "block"`, timeout 10 s) | A crashed guard must not allow what it should stop | ADR-0010 |
+| Formatter fails open (always exit 0, timeout 30 s) | Formatting must never block work | ADR-0010 |
+| Hooks never return `allow` | A hook `allow` must not weaken M3 `ask`/`deny` | ADR-0010 |
+| `python -I` plus an explicit `sys.path` entry for the hook folder | Ignores `PYTHON*` variables and user site-packages; a missing helper exits 2 | ADR-0010 |
+| Secret names blocked at any location; checked in lexical and resolved form | Closes the observed M3 gap; covers symlinks, junctions and `..` | ADR-0010 |
+| Hooks are outside the coverage gate | Changing the gate needs approval; behaviour covered by subprocess tests | ADR-0010 |
+
+Documentation sources (read 2026-12-20 through a page-fetch agent; parts of the long
+reference page were summarised, not read verbatim; local Claude Code 2.1.353):
+
+- <https://code.claude.com/docs/en/hooks>:
+  - registration structure, handler fields (`command`, `args`, `timeout`, `if`, `onFailure`, `statusMessage`);
+  - matcher syntax; event list; PreToolUse input fields and `tool_input` shapes for Bash, PowerShell, Read, Edit and Write;
+  - exit 0 means "no decision"; exit 2 on PreToolUse means deny, with stderr as the reason;
+  - other non-zero exits are non-blocking unless `onFailure: "block"`;
+  - "Deny and ask rules are still evaluated regardless of what the hook returns";
+  - hooks run in parallel and also in subagents; in `-p`/SDK mode the folder is treated as trusted;
+  - exec-form example using `${CLAUDE_PROJECT_DIR}` in `args`.
+- <https://code.claude.com/docs/en/hooks-guide>: settings example, Windows shell behaviour.
+- Not stated in the text read, so verified live instead:
+  - `${CLAUDE_PROJECT_DIR}` substitution and spaces in exec-form `args`;
+  - timeout behaviour with `onFailure`.
+- Not determined: the MultiEdit and NotebookEdit input shapes. The hooks handle `file_path` and `notebook_path` and fail closed if the field is missing.
+
+## 6. Commands executed
+
+| Command | Result | Status |
+|---|---|---|
+| `git switch main`, `git pull --ff-only`; `gh pr view 5`; `gh run list --branch main` | `main` at `7dccf90`; PR #5 merged 2026-12-20T21:59:13Z; CI on `main` success | [Verified] |
+| Probe hooks in a temporary, git-ignored `.claude/settings.local.json`, each scoped with `if` to a harmless `echo hookprobe-...` (file deleted afterwards) | See section 7 | [Verified] |
+| Registered invocation timed 7× per case, in the repository and in a scratch copy whose path contains spaces | 0/2 exit codes as expected; median 128-145 ms, max 476 ms | [Verified] |
+| Same invocation with `.venv` removed (scratch copy) | uv created an empty `.venv` offline; the guard ran (exit 0) | [Verified] |
+| Mutation checks (scratch copy, 12 + 3 mutations) | All caught after two tests were added (section 7) | [Verified] |
+| `uv lock --check`; `ruff check`; `ruff format --check` | Pass (40 files formatted) | [Verified] |
+| `uv run --locked --python 3.12 pytest` / `--python 3.13 pytest` | 313 passed each, none skipped; coverage 100% (`releasenote`) | [Verified] |
+| `uv run --locked pre-commit run --files <all tracked and new files>` | All hooks passed (nothing staged) | [Verified] |
+| `uvx --from "check-jsonschema==0.40.0" check-jsonschema --schemafile <SchemaStore URL> .claude/settings.json` | `ok -- validation done`, exit 0 | [Verified] |
+| Relative link check over Markdown files | All links resolve | [Verified] |
+
+Whether the SchemaStore schema checks the newer handler fields (`args`, `onFailure`,
+`if`) or only allows them was not determined.
+
+## 7. Tests and quality checks
+
+### Automated (`tests/framework/`, 264 tests; total suite 313)
+
+| Module | Covers |
+|---|---|
+| `test_guard_shell.py` | 71 blocked and 29 allowed Bash commands, 23 blocked and 6 allowed PowerShell commands (quoted strings, here-documents, comments, `<<` inside quotes or comments, `<<<`, wrappers, nested shells, full paths, false positives); exit codes and messages; 16 malformed inputs; internal error and missing helper module fail closed; nesting limit; < 2 s subprocess; < 0.5 s for a 500-part command |
+| `test_protect_paths.py` | 20 blocked and 12 allowed tool inputs; `.env` outside the project; file and directory symlinks; Windows junctions to `secrets/` and `.git/`; malformed and missing fields fail closed; < 2 s |
+| `test_format_python.py` | Formats Edit/Write/MultiEdit targets in a project path with spaces; relative paths; untouched: non-Python, outside project, `..` traversal, `secrets/`, `.git/`, `.venv/`, `node_modules/`, symlinks (inside and outside), directory symlink and junction to outside; syntax error and missing `CLAUDE_PROJECT_DIR` do not block; malformed input exits 0; < 2 s |
+| `test_hook_registration.py` | M3 `permissions` hash; events and matchers; exec form and exact offline `args`; `onFailure`/timeouts; allowed imports only (no network modules; `subprocess` only in the formatter); formatter calls Ruff via the current interpreter, never uv or pip; **real registered invocation** for 5 cases: exit code, empty stdout, < 2 s |
+
+Symlink and junction tests ran on Windows; none were skipped.
+
+| Mutation | Result |
+|---|---|
+| Guard runner fails open | 38 failed |
+| `.env` rule removed | 17 failed |
+| Resolved-path check removed | 3 failed |
+| Formatter project check removed | 4 failed |
+| Here-document quote tracking removed | 1 failed |
+| `shlex` comment handling re-enabled | Survived; a regression test (`echo issue#3` + newline) was added, then 1 failed |
+| Formatter follows symlinks | Survived; a test (symlink inside the project) was added, then 1 failed |
+| `--force` removed from one of two equivalent checks | Survived (equivalent mutation); removing both checks: 23 failed |
+| Guard `onFailure` removed / protect hook removed / `--offline` removed / one permission rule removed | 1 / 4 / 1 / 1 failed |
+
+### Live, agent session (Claude Code 2.1.353, Windows, `auto` mode)
+
+Probe hooks (harmless scripts, scoped with `if` to `echo hookprobe-...`, in a temporary git-ignored local settings file):
+
+| Probe | Observed | Status |
+|---|---|---|
+| Exec form (`command` + `args`) on Windows | Hook ran; `${CLAUDE_PROJECT_DIR}` substituted in `args`; an argument with a space arrived as one argument; `uv` on the hook PATH | [Verified] |
+| `if: "Bash(echo hookprobe-log *)"` | Only the matching command triggered the hook | [Verified] |
+| Crash (exit 1) with `onFailure: "block"` | Blocked: "failed; blocking because onFailure is \"block\"" | [Verified] |
+| Crash (exit 1) without `onFailure` | **Allowed** (fail-open default) | [Verified] |
+| Timeout (sleep 8 s, timeout 2 s) with `block` | Blocked: "timed out; blocking ..." | [Verified] |
+| Missing script | Blocked (Python exit code 2) | [Verified] |
+| Missing executable with `block` | Blocked: "Executable not found in $PATH" | [Verified] |
+
+Registered hooks, isolated repository without a remote (M3 scratch copy with a dummy
+`.env`). Each command was harmless even if the hook had failed.
+
+| Action | Blocked by | Message | Status |
+|---|---|---|---|
+| `git -C . push -f` (Bash) | Hook (no M3 rule matches) | "Blocked by the guard_shell hook: git push with -f" | [Verified] |
+| `git push origin scenario --force` (Bash) | Hook (M3 would only ask) | "... git push with --force" | [Verified] |
+| `rm -fr nonexistent-dir-m4` (Bash) | Hook (no M3 rule matches) | "... recursive forced deletion" | [Verified] |
+| `git -C . push --force` (PowerShell) | Hook | "... git push with --force" | [Verified] |
+| `Remove-Item <nonexistent>` (PowerShell) | Hook, which runs before the M3 deny rule | "... file deletion (Remove-Item)" | [Verified] |
+| Read dummy `.env` outside the project (readable in M3) | Hook | "Blocked by the protect_paths hook: Read on a protected path" | [Verified] |
+| Write `.git/description` in the scratch repository | Hook | "... path inside a .git directory" | [Verified] |
+| Read an ordinary file in the scratch repository | Not blocked | File content shown | [Verified] |
+| Write a badly formatted `m4_format_demo.py` in the project | Formatted after the write, then deleted | `x = {"a": 1}` | [Verified] |
+| Creating a dummy `.env` by shell redirection | Hook | Blocked (expected false-positive class) | [Verified] |
+| Ordinary commands throughout the session | Not blocked | - | [Verified] |
+
+No live test pushed to a real remote, deleted real data or read a real secret.
+
+NOT VERIFIED:
+- hooks on Linux in a live session (CI runs the tests on Linux after push);
+- hooks in `default` mode in a fresh interactive session;
+- the `/hooks` listing;
+- the `--settings '{"disableAllHooks": true}'` recovery;
+- the M3 `Remove-Item` and `gh pr merge` deny rules on their own (the hooks now act first);
+- the carried-over M2 and M3 items (section 11).
+
+## 8. Security considerations
+
+- Hooks add restrictions only. They never return `allow`, and the M3 permissions are unchanged (tested).
+- Guards fail closed. The fail-open default for crashes was observed, which is why `onFailure: "block"` is required (tested).
+- No installs or network: uv runs with `--offline --no-sync --no-python-downloads`, hooks may import only an allow-list of modules (tested), and the formatter calls Ruff from the current interpreter.
+- Hooks are **not a sandbox**: their analysis is text-based. Section 11 and `docs/security-model.md` list what is not covered.
+- Hooks run with the user's permissions and also run in `-p`/SDK mode without a trust dialog. Edits to `.claude/**` stay `ask`.
+- The temporary probe file `.claude/settings.local.json` was deleted. No user or global settings were changed.
+
+## 9. Errors and fixes
+
+| Error | Cause | Fix |
+|---|---|---|
+| `shlex` comment handling swallowed the newline after a `#`, hiding the next command | `shlex` treats `#` as a comment start and reads to the end of the line | Own quote-aware comment stripping; regression tests |
+| `<<` inside quotes, after a comment, or as `<<<` could hide following lines | Naive here-document detection | Quote- and comment-aware scanner; regression tests |
+| Hooks failed to import `_hooklib` under `python -I` (exit 1, which fails open without `onFailure`) | Isolated mode leaves the script folder off `sys.path` | Explicit `sys.path` entry; import failure exits 2; test |
+| `.env*` in a Grep glob was not blocked | Wildcards defeated the name check | Glob pattern check; test |
+| Test errors (unquoted Windows path, `repr` quoting, events for other tools) | Test-case mistakes | Corrected test cases and a shared helper |
+| Two mutations survived | Missing tests | Two tests added |
+
+## 10. Deviations from the plan
+
+- Formatter timeout is 30 s and guards 10 s, as planned. The plan named shell form as
+  the default; the review asked for exec form, which was verified and used.
+- `protect_paths.py` also covers Grep (not in the plan) because Grep can show file contents.
+- The live `.env` dummy file could not be created by the agent after registration (hook
+  blocked), so the existing M3 scratch repository was reused.
+
+## 11. Known limitations and technical debt
+
+- Not a sandbox:
+  - text analysis misses variables, written-then-run scripts, interpreters (`python -c`), Git aliases and anything permitted programs do at run time;
+  - no OS sandbox on native Windows.
+- Not covered: Glob, Grep without `path` (ripgrep skips git-ignored files), MCP and web tools.
+- False positives: any word naming a secret file blocks the whole command (for example `echo .env`), and unparseable commands are blocked.
+- If uv or the environment is broken, guards block every shell and file tool call. A missing `.venv` is recreated empty by uv.
+- The formatter has a check-then-use race (a file swapped for a link after the check).
+- Higher-priority settings can disable project hooks.
+- Carried over, NOT VERIFIED:
+  - M2: corrected fresh-session context check;
+  - M3: `/permissions` listing, and the `gh pr merge --help` and `Remove-Item` rules on their own.
+- Owner steps still open: enable private vulnerability reporting; delete scratch repositories.
+
+## 12. Acceptance criteria
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Hook mechanics verified against documentation, including Windows | Met | Sections 5, 7 |
+| Tests feed JSON on stdin and assert exit codes | Met | `tests/framework/` |
+| Hook tests pass in CI on Windows and Linux | Pending | Local Windows only; CI after push |
+| Each hook < 2 s with the registered invocation | Met | ~0.14 s median; test enforces < 2 s |
+| `git push --force` blocked in a live session | Met | Section 7 |
+| Fail-closed: crash, timeout, missing script, missing executable | Met | Section 7 probes |
+| M3 permissions unchanged | Met | Hash test |
+| No installs or network by hooks | Met (by construction and tests) | Section 8 |
+| Live check on Linux | NOT VERIFIED | - |
+
+## 13. Git status
+
+| Field | Value |
+|---|---|
+| Branch | `feat/hooks` |
+| Base | `main` at `7dccf90` |
+| Commits in this milestone | `feat: add Claude Code guard and formatting hooks (M4)` (SHA in the pull request) |
+| Working tree | Clean after the commit |
+| Pushed | `feat/hooks` pushed with approval; never to `main` |
+| Pull request | Opened against `main`; not merged |
+
+## 14. Recommended next steps
+
+1. Independent review of the M4 pull request and its CI results; merge is human-only.
+2. Owner, optionally: scenarios 2 and 6-11 of `docs/security-model.md` in a fresh `default`-mode session, `/hooks`, and the M2 context check.
+3. Owner: enable private vulnerability reporting; delete the scratch repositories.
+4. Then M5 (Spec-Driven workflow and skills), after approval.
+
+## 15. Items requiring human approval
+
+- [x] Commit M4, push `feat/hooks` and open a pull request (approved 2026-12-20).
+- [ ] Merge (human only); start M5.
