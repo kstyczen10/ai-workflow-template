@@ -1,8 +1,8 @@
 # Latest Milestone: M1 Continuous Integration
 
 - Date: 2026-12-20
-- Status: Implemented and validated locally; pull request opened; GitHub Actions results pending (see the pull request checks)
-- Branch: `feat/continuous-integration` (base `main` at `adfdd2c`)
+- Status: Implemented; CI run #1 passed 6/6 jobs; branch protection partially configured; not merged
+- Branch: `feat/continuous-integration` (base `main` at `adfdd2c`), PR #2
 - Full report: [M1-continuous-integration.md](M1-continuous-integration.md)
 - Previous: [M0-foundation.md](M0-foundation.md) (merged in PR #1)
 
@@ -13,25 +13,24 @@ GitHub Actions workflow (`quality`, `test` on `{ubuntu, windows} x {3.12, 3.13}`
 Dependabot (actions, uv, pre-commit), PR and issue templates, locked quick start,
 `docs/quality-gates.md`, ADR-0007. PR #1 review follow-ups addressed.
 
-## Verified locally (Windows 11)
+## Verified
 
-- `uv lock --check`; Ruff lint and format: pass.
-- pytest on Python 3.12.16 and 3.13.17: 2 passed each, coverage 100% (one-statement package).
-- `pre-commit run --all-files`: all hooks pass; YAML/TOML parse.
-- Gitleaks: synthetic token in an isolated repo blocked (`github-pat`) and found in history;
-  project history and working tree clean.
+- Local (Windows 11): lockfile, Ruff, pytest on 3.12/3.13, all pre-commit hooks pass;
+  synthetic token in an isolated repo blocked and detected; project history clean.
+- GitHub Actions run 50676337474 (head `0907c79`): 6/6 jobs `success`, 36 s end to end.
+  Tests: 2 passed, coverage 100% on Ubuntu 3.12.16 / 3.13.18 and Windows 3.12.10 / 3.13.17.
+  Gitleaks checksum OK, no leaks in full history.
+- Branch protection on `main` (API, 2026-12-20): enabled; PR with 1 approval required;
+  admins enforced; force push and deletion blocked; **no required status checks**.
 
-## Not verified
+## Not verified / open
 
-- Any GitHub Actions job (workflow not yet published), Linux, CI duration.
-- Workflow syntax beyond YAML parsing (no actionlint).
-
-## Deviations
-
-- Scanner test uses an isolated local repository instead of a test branch (no token published).
+- Required status checks on `main` not configured; approval setting may block a single maintainer.
+- Python patch versions not pinned in CI.
+- Workflow not linted with actionlint.
+- Results of the CI run for the documentation commit: see PR #2 checks.
 
 ## Awaiting human approval
 
-1. Review of the first CI run on the M1 pull request.
-2. Branch protection on `main` after CI is green.
-3. Merge; then M2.
+1. Configure required status checks (six CI jobs) and review the approval setting on `main`.
+2. Merge PR #2; then M2.

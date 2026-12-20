@@ -25,7 +25,7 @@ of silently updating the lockfile.
 | `check-yaml`, `check-toml` | Configuration files parse |
 | `check-merge-conflict` | No conflict markers |
 | `check-case-conflict`, `check-illegal-windows-names` | File names work on Windows, Linux and macOS |
-| `check-added-large-files` | No files over 500 KB |
+| `check-added-large-files` | No newly added files over 500 KB (existing files are not rechecked; add `--enforce-all` for a repository-wide cap) |
 | `end-of-file-fixer`, `trailing-whitespace`, `mixed-line-ending` | Consistent whitespace and LF endings |
 | `no-commit-to-branch` | No direct commits to `main` |
 | `gitleaks` | Secret scan of staged changes |
@@ -70,10 +70,21 @@ package and says nothing yet about demo or hook behaviour.
 
 ## Manual GitHub settings (not stored in the repository)
 
-Branch protection cannot be configured from files in the repository. After the
-first CI run, a repository administrator should protect `main`:
+Branch protection cannot be configured from files in the repository. A
+repository administrator should protect `main`:
 
 1. Require a pull request before merging.
-2. Require status checks to pass: `Lint, format and hygiene`,
-   `Secret scan (full history)` and the four `Test (...)` jobs.
+2. Require these status checks to pass (exact job names):
+   `Lint, format and hygiene`, `Secret scan (full history)`,
+   `Test (ubuntu-latest, Python 3.12)`, `Test (ubuntu-latest, Python 3.13)`,
+   `Test (windows-latest, Python 3.12)`, `Test (windows-latest, Python 3.13)`.
 3. Block force pushes and deletions.
+4. With a single maintainer, do not require an approving review count that
+   the maintainer cannot satisfy (GitHub does not allow approving your own pull
+   request). Human review remains required by project policy.
+
+Renaming a CI job changes its check name; update the required checks accordingly.
+
+Python versions in the CI matrix are pinned to the minor version only; runners
+may provide different patch releases (for example, run 1 used 3.12.10 on
+Windows and 3.12.16 on Ubuntu).

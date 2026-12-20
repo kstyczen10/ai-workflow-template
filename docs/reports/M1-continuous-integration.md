@@ -6,17 +6,17 @@
 |---|---|
 | Milestone | M1 Continuous integration |
 | Date | 2026-12-20 |
-| Status | Implemented and validated locally; pull request opened; GitHub Actions results pending |
+| Status | Implemented; CI run #1 passed (6/6 jobs); branch protection partially configured; pending merge approval |
 | Branch | `feat/continuous-integration` |
-| Reviewer | Pending human review |
+| Reviewer | Independent AI review on PR #2 (advisory, no blocking findings); human approval pending |
 
 M1 adds a GitHub Actions workflow (lint, format, hygiene, OS x Python test
 matrix, full-history secret scan), a pre-commit configuration with Gitleaks,
 Dependabot, pull request and issue templates, locked quick-start commands, and
 quality gate documentation. Recommendations from the independent review of
-PR #1 are incorporated. All local checks pass on Windows. No CI check has run
-yet, because the workflow is not published; CI results are therefore not
-reported as passed.
+PR #1 are incorporated. All local checks pass on Windows. GitHub Actions run
+#1 (ID 50676337474) passed all six jobs in 36 seconds. Branch protection on
+`main` exists but does not yet require the CI status checks (section 7).
 
 ## 2. Objectives and scope
 
@@ -36,6 +36,7 @@ reported as passed.
 - [x] Documented quality gates, coverage semantics, reproducibility limits and branch protection.
 - [x] Recorded ADR-0007.
 - [x] Ran local checks and tested the secret scanner in an isolated repository.
+- [x] Read the PR #2 review and CI run #1 logs; recorded results, durations and branch protection state; documented large-file hook scope, Python patch versions and branch protection guidance in `quality-gates.md`.
 
 ## 4. Files
 
@@ -100,6 +101,8 @@ installed); it is validated only by YAML parsing until the first run.
 | `uv run --locked --python 3.13 pytest` | 2 passed, coverage 100% | [Verified] |
 | `git add -A && uv run --locked pre-commit run --all-files` | All 13 hooks passed (`check-illegal-windows-names`: no matching files) | [Verified] |
 | Secret scanner test (section 7) | Blocked and detected as expected | [Verified] |
+| `gh api .../actions/runs/50676337474/jobs`, `gh run view 50676337474 --log` | 6 jobs, all `success`; timings and log evidence in section 7 | [Verified] |
+| `gh api .../branches/main/protection`, `.../rulesets` | Classic protection enabled; no required status checks; no rulesets | [Verified] |
 
 ## 7. Tests and quality checks
 
@@ -125,10 +128,37 @@ installed); it is validated only by YAML parsing until the first run.
 
 ### GitHub Actions
 
-| Job | Status |
-|---|---|
-| `quality`, `test` (4 matrix jobs), `secret-scan` | **Not run.** Requires pushing the branch; no result is claimed |
-| Linux behaviour, CI duration < 5 min, checksum step on the runner | Not verified |
+Run #1: ID `50676337474`, event `pull_request`, head `0907c79`, attempt 1.
+Started 2026-12-20T20:31:51Z, completed 20:32:27Z: **36 seconds** end to end.
+Source: GitHub Actions API (`actions/runs/.../jobs`) and full job logs (`gh run view --log`).
+
+| Job | Conclusion | Duration | Evidence from the log | Status |
+|---|---|---|---|---|
+| Lint, format and hygiene | success | 16 s | Lockfile resolved 20 packages; Ruff lint passed; 19 files already formatted; 8 hygiene hooks passed | [Verified] |
+| Test (ubuntu-latest, Python 3.12) | success | 9 s | Python 3.12.16; 2 passed; coverage 100% | [Verified] |
+| Test (ubuntu-latest, Python 3.13) | success | 12 s | Python 3.13.18; 2 passed; coverage 100% | [Verified] |
+| Test (windows-latest, Python 3.12) | success | 21 s | Python **3.12.10**; 2 passed; coverage 100% | [Verified] |
+| Test (windows-latest, Python 3.13) | success | 27 s | Python 3.13.17; 2 passed; coverage 100% | [Verified] |
+| Secret scan (full history) | success | 5 s | Gitleaks archive checksum `OK`; "no leaks found" | [Verified] |
+
+Finding: the matrix pins the Python minor version only. On the Windows 3.12
+job uv used the runner's preinstalled 3.12.10, while other jobs used newer
+patch releases. The interpreter assertion checks the minor version, as intended;
+patch versions are not pinned and may differ between runners.
+
+### Branch protection for `main`
+
+Queried 2026-12-20 via `GET /repos/{owner}/{repo}/branches/main/protection`
+and `/rulesets` (no rulesets exist). Classic branch protection is enabled:
+
+| Setting | Value | Assessment |
+|---|---|---|
+| Require pull request | Enabled, 1 approving review required | Approval count may block a single maintainer (cannot approve own PR) |
+| Enforce for administrators | Enabled | Combined with the above, the owner cannot merge alone |
+| Required status checks | **None** (`contexts: []`, `checks: []`) | CI does not yet block merging |
+| Force pushes / deletions | Blocked | As intended |
+
+Status: **partially configured** [Verified]. Not changed by the agent.
 
 Coverage note: coverage.py reports one combined figure for statements and
 branches. 100% of a one-statement package is not a meaningful quality signal.
@@ -165,9 +195,11 @@ branches. 100% of a one-statement package is not a meaningful quality signal.
 
 ## 11. Known limitations and technical debt
 
-- CI has never run; Linux and the runner-side Gitleaks install are unverified.
-- Branch protection must be configured manually after the first run.
-- Workflow not linted with actionlint.
+- Required status checks are not configured on `main`; approval settings may lock out a single maintainer (section 7).
+- Python patch versions in CI are not pinned (Windows 3.12 job used 3.12.10).
+- Workflow not linted with actionlint (follow-up suggested by the PR #2 review).
+- `check-added-large-files` checks only newly added files by default, not the whole repository (documented in `quality-gates.md`).
+- CI duration is measured on one run only (36 s).
 - `hatchling>=1.27` has no upper bound (documented in `quality-gates.md`).
 - First pre-commit run per machine downloads Go (~minutes).
 - Checks named in branch protection must match job names; renaming jobs requires updating the setting.
@@ -177,17 +209,17 @@ branches. 100% of a one-statement package is not a meaningful quality signal.
 | Criterion | Status | Evidence |
 |---|---|---|
 | Workflow runs Ruff and pytest on the OS x Python matrix | Met (configured) | `ci.yml` |
-| All CI jobs pass on the M1 pull request | Not met yet | Requires a published run |
+| All CI jobs pass on the M1 pull request | Met | Run 50676337474: 6/6 success |
 | Actions SHA-pinned; uv pinned; cache enabled | Met | `ci.yml` |
 | `uv sync --locked`; locked README quick start | Met | `ci.yml`, `README.md` |
 | No repository secrets or paid services | Met | `ci.yml` |
 | Least-privilege permissions | Met | `ci.yml` |
-| Secret scanner in pre-commit and CI | Met (CI configured, not run) | Section 7 |
+| Secret scanner in pre-commit and CI | Met | Section 7 (local hook; CI full-history scan passed) |
 | Synthetic secret blocked/detected in isolated repo | Met | Section 7 |
 | Pre-commit, Dependabot, templates exist and parse | Met | Section 7 |
 | PR template contents | Met | `pull_request_template.md` |
-| CI duration < 5 min | Not met yet | Requires a published run |
-| Branch protection configured | Not met | Manual setting |
+| CI duration < 5 min | Met | 36 s on run 50676337474 |
+| Branch protection configured | Partially met | Enabled, but no required status checks (section 7) |
 
 ## 13. Git status
 
@@ -195,22 +227,24 @@ branches. 100% of a one-statement package is not a meaningful quality signal.
 |---|---|
 | Branch | `feat/continuous-integration` |
 | Base | `main` at `adfdd2c` |
-| Commits in this milestone | One commit, `ci: add continuous integration and quality gates` (SHA in the pull request; a report cannot contain its own commit SHA) |
+| Commits in this milestone | `0907c79` ci: add continuous integration and quality gates; plus a documentation commit recording CI results (SHA in the pull request) |
 | Working tree | Clean after the commit |
 | Pushed | `feat/continuous-integration` pushed with human approval; never to `main` |
 | Pull request | Opened against `main`; not merged |
 
 ## 14. Recommended next steps
 
-1. Human review of this report and the diff.
-2. Commit, push `feat/continuous-integration` and open a pull request; this triggers the first CI run.
-3. Record CI results (jobs, duration) in `LATEST.md` / the pull request; fix any failure.
-4. After CI is green, configure branch protection for `main` (see `docs/quality-gates.md`).
+1. Repository owner: add the six CI jobs as required status checks on `main`
+   and review the approval setting (see `docs/quality-gates.md`).
+2. Re-verify branch protection and record it before M1 closure.
+3. Merge PR #2 after human approval.
+4. Optional follow-up: add actionlint to CI.
 5. Then M2 (Agent instructions).
 
 ## 15. Items requiring human approval
 
 - [x] Commit M1, push the branch and open a pull request (approved 2026-12-20).
-- [ ] Configure branch protection on GitHub (repository setting).
+- [x] Commit and push the CI results documentation update to PR #2 (approved 2026-12-20).
+- [ ] Complete branch protection on GitHub: required status checks, approval setting.
 - [ ] Merge the M1 pull request.
 - [ ] Start M2.
