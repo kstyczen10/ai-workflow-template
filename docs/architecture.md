@@ -34,6 +34,7 @@ ai-workflow-template/
 ├── .github/                     # workflows, PR template, dependabot                        (M1)
 ├── docs/
 │   ├── requirements.md, architecture.md, roadmap.md                                         (M0)
+│   ├── quality-gates.md         # local commands, pre-commit, CI jobs, branch protection    (M1)
 │   ├── adr/                     # Architecture Decision Records                             (M0+)
 │   ├── reports/                 # [CONVENTION] milestone reports + LATEST.md (ADR-0006)     (M0+)
 │   └── ...                      # workflow, context engineering, security model, agents     (M2+)

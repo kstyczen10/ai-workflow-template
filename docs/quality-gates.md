@@ -1,0 +1,90 @@
+# Quality Gates
+
+How changes are checked before they reach `main`. Levels L0 (agent hooks) and
+L3 (AI review) are added in later milestones; see [architecture.md](architecture.md).
+
+## Local commands
+
+| Purpose | Command |
+|---|---|
+| Install exactly the locked environment | `uv sync --locked` |
+| Lint | `uv run --locked ruff check` |
+| Format check | `uv run --locked ruff format --check` |
+| Tests with coverage gate | `uv run --locked pytest` |
+| Tests on a specific Python | `uv run --locked --python 3.13 pytest` |
+| Install the pre-commit hook (once per clone) | `uv run --locked pre-commit install` |
+| Run all pre-commit hooks on all files | `uv run --locked pre-commit run --all-files` |
+
+`--locked` makes uv fail if `uv.lock` does not match `pyproject.toml`, instead
+of silently updating the lockfile.
+
+## L1: pre-commit (`.pre-commit-config.yaml`)
+
+| Hook | Purpose |
+|---|---|
+| `check-yaml`, `check-toml` | Configuration files parse |
+| `check-merge-conflict` | No conflict markers |
+| `check-case-conflict`, `check-illegal-windows-names` | File names work on Windows, Linux and macOS |
+| `check-added-large-files` | No newly added files over 500 KB (existing files are not rechecked; add `--enforce-all` for a repository-wide cap) |
+| `end-of-file-fixer`, `trailing-whitespace`, `mixed-line-ending` | Consistent whitespace and LF endings |
+| `no-commit-to-branch` | No direct commits to `main` |
+| `gitleaks` | Secret scan of staged changes |
+| `ruff-check`, `ruff-format` | Ruff from `uv.lock` (single version source) |
+
+The Gitleaks hook builds Gitleaks from source, so pre-commit downloads a Go
+toolchain into its own cache on first use. No system-wide installation is made.
+
+## L2: GitHub Actions (`.github/workflows/ci.yml`)
+
+| Job | Runs on | Checks |
+|---|---|---|
+| `quality` | Ubuntu | `uv lock --check`, Ruff lint and format, pre-commit hygiene hooks |
+| `test` | `{ubuntu, windows} x {3.12, 3.13}` | Interpreter version, `pytest` with coverage gate |
+| `secret-scan` | Ubuntu | Gitleaks over the full git history, binary verified by SHA-256 |
+
+Security properties:
+
+- Workflow token permissions are `contents: read`.
+- External actions are pinned to full commit SHAs with the tag in a comment.
+- `actions/checkout` runs with `persist-credentials: false`.
+- No repository secrets or paid services are needed.
+- uv is pinned to an exact version in the workflow.
+
+## Coverage
+
+The threshold (`fail_under = 90` in `pyproject.toml`) applies to the
+`releasenote` package. Branch coverage is enabled, so coverage.py reports one
+combined figure for statements and branches, not two separate percentages.
+The gate is only as meaningful as the tests behind it: tests must assert
+behaviour, not merely execute lines. The current 100% covers a one-statement
+package and says nothing yet about demo or hook behaviour.
+
+## Reproducibility limits
+
+- `uv.lock` pins every Python package used in development and CI.
+- The build backend (`hatchling>=1.27`) has only a lower bound; builds use the
+  newest matching Hatchling at build time. This is accepted until releases are
+  published; it can be tightened with an upper bound or uv's build constraints.
+- The uv version in CI is pinned in the workflow; locally, any uv able to read
+  `uv.lock` works.
+
+## Manual GitHub settings (not stored in the repository)
+
+Branch protection cannot be configured from files in the repository. A
+repository administrator should protect `main`:
+
+1. Require a pull request before merging.
+2. Require these status checks to pass (exact job names):
+   `Lint, format and hygiene`, `Secret scan (full history)`,
+   `Test (ubuntu-latest, Python 3.12)`, `Test (ubuntu-latest, Python 3.13)`,
+   `Test (windows-latest, Python 3.12)`, `Test (windows-latest, Python 3.13)`.
+3. Block force pushes and deletions.
+4. With a single maintainer, do not require an approving review count that
+   the maintainer cannot satisfy (GitHub does not allow approving your own pull
+   request). Human review remains required by project policy.
+
+Renaming a CI job changes its check name; update the required checks accordingly.
+
+Python versions in the CI matrix are pinned to the minor version only; runners
+may provide different patch releases (for example, run 1 used 3.12.10 on
+Windows and 3.12.16 on Ubuntu).
