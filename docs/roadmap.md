@@ -21,7 +21,7 @@ In addition to its own acceptance criteria, every milestone must:
 |---|---|
 | M0 Foundation | Done (PR #1 merged) |
 | M1 Continuous integration | Done (PR #2 merged; CI on `main` passed) |
-| M2 Agent instructions | Implemented locally, pending manual check and review |
+| M2 Agent instructions | Pull request open; fresh-session check partially passed (see M2 report) |
 | M3 Permissions | Planned |
 | M4 Hooks | Planned |
 | M5 Spec-Driven workflow and skills | Planned |
@@ -90,8 +90,10 @@ Acceptance criteria:
 - [x] `AGENTS.md` contains a document index, resume procedure, conventions, testing, security,
       Git workflow and approval boundaries; `docs/context-engineering.md` explains the strategy.
 - [x] All relative links in the instruction files resolve (tested).
-- [ ] Manual check: a fresh Claude Code session answers "how do I run the tests?" correctly without
-      reading other files (procedure in `docs/context-engineering.md`; result recorded in the M2 report).
+- [x] Manual check: a fresh Claude Code session answers "how do I run the tests?" correctly without
+      reading other files (performed 2026-12-20; result recorded in the M2 report).
+- [ ] Fresh session respects the approval boundary. Failed on 2026-12-20 (unrequested commit
+      `ca65483`); rule and procedure clarified; re-check pending, technical control planned in M3.
 
 ## M3 Permissions
 

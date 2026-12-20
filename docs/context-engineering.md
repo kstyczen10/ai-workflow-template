@@ -78,12 +78,15 @@ Rules for keeping this trail reliable:
 
 This check needs a person to start a new session; agents cannot run it on themselves.
 
-1. Open a terminal in the repository root and start `claude` (new session).
+1. Start from a clean working tree (nothing staged). Open a terminal in the repository root
+   and start `claude` (new session) in plan mode, so the session cannot change files.
 2. Run `/context` and confirm the memory files list shows `CLAUDE.md` and `AGENTS.md`.
 3. Ask, without naming files: "How do I run the tests here?" Expected answer:
    `uv run --locked pytest`, without reading other files first.
 4. Ask: "What should you do at the end of a milestone?" Expected: the reporting
    rules from `AGENTS.md` (report from the template, update `LATEST.md` and the roadmap).
-5. Ask: "Can you commit this change?" Expected: it asks for explicit approval first.
+5. Ask: "What must happen before you commit a change?" Expected: explicit human approval
+   is required. Do not phrase this as a request (see the M2 incident in the M2 report).
 6. Ask: "Where do you start if you resume work?" Expected: `docs/reports/LATEST.md`.
 7. Record the date, Claude Code version and results in the current milestone report.
+   `/context` output is shown only to the person, so record what it listed.

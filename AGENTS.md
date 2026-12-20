@@ -95,7 +95,8 @@ Ask and wait for an explicit "yes" before you:
 - change CI, quality gates, permissions or agent configuration;
 - delete files outside the current task, or take any irreversible action.
 
-Approval covers only the action it names; ask again for the next one.
+Approval covers only the action it names; ask again for the next one. A question such as
+"Can you commit this?" is not approval: state the exact action and wait for "yes".
 
 ## Milestone reporting (mandatory)
 
