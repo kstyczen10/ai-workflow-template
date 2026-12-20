@@ -1,0 +1,180 @@
+# Roadmap
+
+Status: **Approved** (Phase 01, 2026-12-20).
+
+Each milestone is delivered as one pull request from its own branch and must be
+independently verifiable. A milestone is complete only when all of its
+acceptance criteria are met and a human has approved the pull request.
+
+## Definition of done (every milestone)
+
+In addition to its own acceptance criteria, every milestone must:
+
+- [ ] Produce a report `docs/reports/M<N>-<short-name>.md` from
+      [`REPORT_TEMPLATE.md`](reports/REPORT_TEMPLATE.md) and update
+      [`docs/reports/LATEST.md`](reports/LATEST.md) ([ADR-0006](adr/0006-milestone-reporting.md)).
+- [ ] Preserve all previous milestone reports.
+- [ ] Mark each result in the report as verified or assumed; contain no secrets.
+- [ ] Not be pushed or merged without explicit human approval.
+
+| Milestone | Status |
+|---|---|
+| M0 Foundation | In review |
+| M1 Continuous integration | Planned |
+| M2 Agent instructions | Planned |
+| M3 Permissions | Planned |
+| M4 Hooks | Planned |
+| M5 Spec-Driven workflow and skills | Planned |
+| M6 Subagents | Planned |
+| M7 Demo application `releasenote` | Planned |
+| M8 Docker | Planned |
+| M9 Optional MCP and adoption guide | Planned |
+| M10 Release v1.0.0 | Planned |
+
+## M0 Foundation
+
+Scope: requirements, architecture, roadmap and ADRs; license; Python project
+skeleton managed by uv; Ruff, pytest and coverage configuration; smoke test.
+
+Acceptance criteria:
+
+- [x] `docs/requirements.md`, `docs/architecture.md`, `docs/roadmap.md` exist.
+- [x] ADRs 0001-0006 exist and record the approved decisions.
+- [x] `LICENSE` is MIT, copyright 2026 Krystian Styczeń.
+- [x] `docs/reports/REPORT_TEMPLATE.md`, the M0 report and `docs/reports/LATEST.md` exist.
+- [x] `uv sync` succeeds on a clean clone and creates `uv.lock`, which is committed.
+      (Verified on a clean export of the committed files; clone check recorded in the M0 pull request.)
+- [x] `uv run ruff check` and `uv run ruff format --check` report no issues.
+- [x] `uv run pytest` passes and reports coverage >= 90% for `src/releasenote`.
+- [x] The test suite passes on Python 3.12 and 3.13 (`uv run --python 3.12 pytest`).
+- [x] No runtime dependencies; only development dependencies (pytest, pytest-cov, Ruff).
+- [x] No Claude Code configuration (`.claude/`, `CLAUDE.md`) is added yet.
+
+## M1 Continuous integration
+
+Scope: GitHub Actions workflow, pre-commit, secret scanning, Dependabot, pull
+request and issue templates.
+
+Acceptance criteria:
+
+- [ ] CI runs Ruff and pytest on `{ubuntu-latest, windows-latest} x {3.12, 3.13}`.
+- [ ] CI uses a pinned uv version and caches dependencies.
+- [ ] CI passes with no repository secrets.
+- [ ] A secret scanner runs in pre-commit and CI; a planted fake secret on a test branch fails the check.
+- [ ] Workflow permissions are least-privilege (`contents: read`).
+- [ ] Pull request template contains spec link, gate checklist and AI assistance disclosure.
+- [ ] CI total duration < 5 minutes.
+
+## M2 Agent instructions
+
+Scope: `AGENTS.md`, `CLAUDE.md`, `docs/context-engineering.md`.
+
+Acceptance criteria:
+
+- [ ] `CLAUDE.md` import syntax verified against official documentation; version noted in the pull request.
+- [ ] `CLAUDE.md` + `AGENTS.md` <= 200 lines combined.
+- [ ] Both files state the mandatory milestone reporting requirement ([ADR-0006](adr/0006-milestone-reporting.md)).
+- [ ] `AGENTS.md` lists every project command, and each command runs successfully.
+- [ ] Manual check: a fresh Claude Code session answers "how do I run the tests?" correctly without reading other files (recorded in `docs/verification.md`).
+
+## M3 Permissions
+
+Scope: `.claude/settings.json` permission rules, `docs/security-model.md`, `SECURITY.md`.
+
+Acceptance criteria:
+
+- [ ] Permission rule syntax verified against official documentation.
+- [ ] No `bypassPermissions` or wildcard `allow` rules.
+- [ ] `.claude/settings.local.json` is gitignored.
+- [ ] Manual scenarios recorded in `docs/verification.md`: reading `.env` is denied, `git commit` asks, `uv run pytest` runs without a prompt.
+- [ ] Security model documents known limitations (rules are not a sandbox).
+
+## M4 Hooks
+
+Scope: `.claude/hooks/*.py` (Bash guard, path protection, Python formatting),
+hook registration, `tests/framework/`.
+
+Acceptance criteria:
+
+- [ ] Hook event names, input JSON and exit-code semantics verified against official documentation, including the shell used on Windows.
+- [ ] Every hook script has unit tests that feed JSON on stdin and assert the exit code.
+- [ ] Hook tests pass in CI on Windows and Linux.
+- [ ] Each hook completes in < 2 s.
+- [ ] Manual check: `git push --force` is blocked in a live session.
+
+## M5 Spec-Driven workflow and skills
+
+Scope: `specs/_template/`, skills `write-spec`, `write-adr`, `prepare-pr`, `docs/workflow.md`.
+
+Acceptance criteria:
+
+- [ ] Skill file format and frontmatter verified against official documentation.
+- [ ] Each skill, invoked manually, produces a file matching its template.
+- [ ] `docs/workflow.md` describes the full flow with human approval points.
+
+## M6 Subagents
+
+Scope: `.claude/agents/{code-reviewer,security-reviewer,qa-engineer}.md`, `docs/agents.md`.
+
+Acceptance criteria:
+
+- [ ] Subagent file format and frontmatter verified against official documentation.
+- [ ] Reviewers are restricted to read-only tools.
+- [ ] Each subagent is invoked on a sample diff; its report is recorded.
+- [ ] `docs/agents.md` documents purpose, inputs, outputs and boundaries of each agent.
+
+## M7 Demo application `releasenote`
+
+Scope: CLI that parses Conventional Commits, computes the next SemVer version
+and renders a changelog section. Built through specs `001` and `002`.
+
+Acceptance criteria:
+
+- [ ] Standard library only; no runtime dependencies.
+- [ ] Coverage >= 90% (line and branch) for `src/releasenote`, with tests for edge cases listed in the spec.
+- [ ] Each feature has a spec, plan and task list in `specs/` and a pull request reviewed by the subagents.
+- [ ] Does not invoke `git` or any subprocess; input comes from a file or stdin.
+
+## M8 Docker
+
+Scope: multi-stage `Dockerfile`, `.dockerignore`, CI build job.
+
+Acceptance criteria:
+
+- [ ] Image builds in CI and `docker run <image> --help` exits 0.
+- [ ] Runtime image runs as a non-root user.
+- [ ] Image contains no development dependencies or secrets.
+
+## M9 Optional MCP and adoption guide
+
+Scope: `.mcp.example.json`, `docs/customization.md`, `CONTRIBUTING.md`, final README.
+
+Acceptance criteria:
+
+- [ ] MCP configuration format verified against official documentation.
+- [ ] No MCP server is active by default.
+- [ ] Adoption guide covers renaming the package, removing the demo and adjusting permissions.
+- [ ] README quick start runs tests on a clean clone in <= 3 commands.
+
+## M10 Release v1.0.0
+
+Acceptance criteria:
+
+- [ ] All v1.0.0 criteria below are met.
+- [ ] `CHANGELOG.md` generated by `releasenote`.
+- [ ] Tag `v1.0.0` created after human approval.
+
+## v1.0.0 acceptance criteria
+
+1. CI green on `main` for `{windows, ubuntu} x {3.12, 3.13}`.
+2. Demo core coverage >= 90% (line and branch); every hook has unit tests.
+3. Ruff check and format pass; no unexplained `noqa`.
+4. Docker image builds and runs as non-root in CI.
+5. Zero secrets detected in full history.
+6. Full CI passes with no repository secrets.
+7. `CLAUDE.md` + `AGENTS.md` <= 200 lines combined.
+8. Every subagent and skill documented with purpose, inputs, outputs and boundaries.
+9. Manual verification scenarios executed and recorded in `docs/verification.md`.
+10. At least one demo feature completed the full `spec -> plan -> tasks -> PR -> review -> merge` cycle.
+11. Tests run on a clean clone in <= 3 commands from the README.
+12. LICENSE, CONTRIBUTING, SECURITY and at least five ADRs present.
