@@ -20,8 +20,8 @@ In addition to its own acceptance criteria, every milestone must:
 | Milestone | Status |
 |---|---|
 | M0 Foundation | Done (PR #1 merged) |
-| M1 Continuous integration | CI green (run 50676337474); pending branch protection and merge |
-| M2 Agent instructions | Planned |
+| M1 Continuous integration | Done (PR #2 merged; CI on `main` passed) |
+| M2 Agent instructions | Implemented locally, pending manual check and review |
 | M3 Permissions | Planned |
 | M4 Hooks | Planned |
 | M5 Spec-Driven workflow and skills | Planned |
@@ -73,7 +73,8 @@ Items marked *(CI)* can only be confirmed by a published GitHub Actions run.
 - [x] Pull request template contains spec link, gate checklist and AI assistance disclosure.
 - [x] *(CI)* CI total duration < 5 minutes (36 s on run 50676337474).
 - [ ] Branch protection for `main` requires the six CI status checks (manual repository setting).
-      Partially met: protection enabled, no required status checks yet (verified 2026-12-20).
+      Partially met: protection enabled, no required status checks yet (verified 2026-12-20;
+      re-verified during M2: required approving reviews changed from 1 to 0, still no required checks).
 
 ## M2 Agent instructions
 
@@ -81,11 +82,16 @@ Scope: `AGENTS.md`, `CLAUDE.md`, `docs/context-engineering.md`.
 
 Acceptance criteria:
 
-- [ ] `CLAUDE.md` import syntax verified against official documentation; version noted in the pull request.
-- [ ] `CLAUDE.md` + `AGENTS.md` <= 200 lines combined.
-- [ ] Both files state the mandatory milestone reporting requirement ([ADR-0006](adr/0006-milestone-reporting.md)).
-- [ ] `AGENTS.md` lists every project command, and each command runs successfully.
-- [ ] Manual check: a fresh Claude Code session answers "how do I run the tests?" correctly without reading other files (recorded in `docs/verification.md`).
+- [x] `CLAUDE.md` import syntax verified against official documentation; source and version recorded in the M2 report.
+- [x] `CLAUDE.md` + `AGENTS.md` <= 200 lines combined (enforced by `tests/test_agent_instructions.py`).
+- [x] Both files state the mandatory milestone reporting requirement ([ADR-0006](adr/0006-milestone-reporting.md)):
+      in full in `AGENTS.md`, by reference in `CLAUDE.md`.
+- [x] `AGENTS.md` lists every project command, and each command runs successfully.
+- [x] `AGENTS.md` contains a document index, resume procedure, conventions, testing, security,
+      Git workflow and approval boundaries; `docs/context-engineering.md` explains the strategy.
+- [x] All relative links in the instruction files resolve (tested).
+- [ ] Manual check: a fresh Claude Code session answers "how do I run the tests?" correctly without
+      reading other files (procedure in `docs/context-engineering.md`; result recorded in the M2 report).
 
 ## M3 Permissions
 

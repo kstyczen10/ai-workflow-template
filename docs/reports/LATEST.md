@@ -1,36 +1,33 @@
-# Latest Milestone: M1 Continuous Integration
+# Latest Milestone: M2 Agent Instructions
 
 - Date: 2026-12-20
-- Status: Implemented; CI run #1 passed 6/6 jobs; branch protection partially configured; not merged
-- Branch: `feat/continuous-integration` (base `main` at `adfdd2c`), PR #2
-- Full report: [M1-continuous-integration.md](M1-continuous-integration.md)
-- Previous: [M0-foundation.md](M0-foundation.md) (merged in PR #1)
+- Status: Implemented and validated locally; manual check pending; not committed
+- Branch: `feat/agent-instructions` (base `main` at `1969d61`)
+- Full report: [M2-agent-instructions.md](M2-agent-instructions.md)
+- Previous: [M1-continuous-integration.md](M1-continuous-integration.md) (merged in PR #2)
 
 ## Outcome
 
-GitHub Actions workflow (`quality`, `test` on `{ubuntu, windows} x {3.12, 3.13}`,
-`secret-scan` over full history), pre-commit with Gitleaks and Ruff-from-lockfile,
-Dependabot (actions, uv, pre-commit), PR and issue templates, locked quick start,
-`docs/quality-gates.md`, ADR-0007. PR #1 review follow-ups addressed.
+`AGENTS.md` (shared rules, resume procedure, document index, commands, conventions,
+testing, security, Git, approvals, reporting), `CLAUDE.md` (`@AGENTS.md` import plus
+Claude Code specifics), `docs/context-engineering.md`, ADR-0008, and
+`tests/test_agent_instructions.py`. 140 of 200 lines.
 
 ## Verified
 
-- Local (Windows 11): lockfile, Ruff, pytest on 3.12/3.13, all pre-commit hooks pass;
-  synthetic token in an isolated repo blocked and detected; project history clean.
-- GitHub Actions run 50676337474 (head `0907c79`): 6/6 jobs `success`, 36 s end to end.
-  Tests: 2 passed, coverage 100% on Ubuntu 3.12.16 / 3.13.18 and Windows 3.12.10 / 3.13.17.
-  Gitleaks checksum OK, no leaks in full history.
-- Branch protection on `main` (API, 2026-12-20): enabled; PR with 1 approval required;
-  admins enforced; force push and deletion blocked; **no required status checks**.
+- Import and loading behaviour against the official Claude Code memory documentation.
+- `uv lock --check`, Ruff, pytest (9 passed on 3.12 and 3.13), pre-commit: pass.
+- Instruction tests fail on broken links, extra imports, changed import line, line budget.
+- CI on `main` after PR #2: run 50677620140 success.
+- Branch protection: enabled; required reviews now 0; **no required status checks**.
 
-## Not verified / open
+## Not verified
 
-- Required status checks on `main` not configured; approval setting may block a single maintainer.
-- Python patch versions not pinned in CI.
-- Workflow not linted with actionlint.
-- Results of the CI run for the documentation commit: see PR #2 checks.
+- Fresh-session context discovery (manual; procedure in `docs/context-engineering.md`).
+- CI on this branch (not pushed). Other agents' handling of `AGENTS.md`.
 
 ## Awaiting human approval
 
-1. Configure required status checks (six CI jobs) and review the approval setting on `main`.
-2. Merge PR #2; then M2.
+1. Manual context check; then commit, push and open the M2 pull request.
+2. Required status checks on `main`; Dependabot PR #3.
+3. Merge; then M3.
