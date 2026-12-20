@@ -34,6 +34,7 @@ SUBSTITUTION = re.compile(r"\$\(((?:[^()]|\([^()]*\))*)\)")
 BACKTICKS = re.compile(r"`([^`]*)`")
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+PATH_START = re.compile(r"^(?:[A-Za-z]:[\\/]|[\\/]|~|\.{1,2}[\\/])")
 POWERSHELL_DOTNET = re.compile(
     r"\[(?:System\.)?IO\.(?:File|Directory)\]::Delete|Net\.WebClient|Net\.Http\.HttpClient",
     re.IGNORECASE,
@@ -229,6 +230,22 @@ def skip_wrappers(words: list[str]) -> list[str]:
     return words[index:]
 
 
+def protected_word_reason(word: str) -> str | None:
+    """Return why a shell word names a protected file, or None.
+
+    A word without whitespace is checked as a path. A word with whitespace (a quoted
+    argument) is checked only if it starts like a path (`/`, `~`, `./`, `../`,
+    `C:\\`, `\\\\`), so `"/home/me/My Docs/.env"` is caught while quoted prose such as
+    a commit message (`"fix: ignore .env files"`) is left alone.
+    """
+    candidate = word.split("=", 1)[-1] if word.startswith("-") else word
+    if not candidate.strip() or "\n" in candidate:
+        return None
+    if any(char.isspace() for char in candidate) and not PATH_START.match(candidate):
+        return None
+    return secret_reason(candidate)
+
+
 def check_git(args: list[str]) -> None:
     index = 0
     while index < len(args) and args[index].startswith("-"):
@@ -306,11 +323,9 @@ def check_segment(words: list[str], dialect: str, depth: int) -> None:
     name, args = program_name(words[0]), words[1:]
 
     for word in args:
-        candidate = word.split("=", 1)[-1] if word.startswith("-") else word
-        if " " not in candidate:
-            reason = secret_reason(candidate)
-            if reason:
-                raise Blocked(f"command references a protected file: {reason}")
+        reason = protected_word_reason(word)
+        if reason:
+            raise Blocked(f"command references a protected file: {reason}")
 
     if name in PRIVILEGE:
         raise Blocked(f"privilege escalation ({name})")

@@ -2,12 +2,16 @@
 
 Matcher: Read|Edit|Write|MultiEdit|NotebookEdit|Grep. Fails closed (exit 2) on any
 error. Paths are checked in lexical and resolved form (symlinks, Windows junctions),
-at any location, including outside the project. Not covered: Glob (file names only),
-shell access (see guard_shell.py), MCP tools, and files opened by other programs.
+at any location, including outside the project. Network (UNC) and device paths are
+rejected before any file system access; paths that cannot be resolved, or that
+resolve differently with and without following links, are blocked. Not covered:
+Glob (file names only), shell access (see guard_shell.py), MCP tools, files opened
+by other programs, and mapped network drives (indistinguishable from local drives).
 """
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -17,8 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     from _hooklib import (
         HookInputError,
-        candidate_paths,
         require_string,
+        resolve_path,
         run_guard,
         secret_reason,
         write_protected_reason,
@@ -68,7 +72,19 @@ def check(event: dict) -> str | None:
     if field not in tool_input and not required:
         return None
     raw = require_string(tool_input, field)
-    for path in candidate_paths(raw, cwd):
+    for path in (raw, os.path.expanduser(raw)):
+        reason = secret_reason(path)
+        if reason:
+            return f"{tool} on a protected path: {reason}"
+    # Network paths are rejected inside resolve_path before any file system access;
+    # resolution errors raise PathResolutionError, which run_guard turns into a block.
+    resolved = resolve_path(raw, cwd)
+    if resolved.ambiguous:
+        return (
+            f"{tool} path resolves differently with and without following links "
+            "(a link followed by '..'); failing closed"
+        )
+    for path in resolved.forms():
         reason = secret_reason(path)
         if reason:
             return f"{tool} on a protected path: {reason}"

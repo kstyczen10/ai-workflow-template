@@ -61,12 +61,20 @@ returns (official hooks documentation, read 2026-12-20).
 | Hook | Covers | Does not cover |
 |---|---|---|
 | `guard_shell.py` (Bash, PowerShell; fail-closed) | Force, mirror and delete pushes in any option order, `+ref`/`:ref` refspecs, `git -C`/`-c` global options; `reset --hard`, `clean`, `filter-branch`, `branch -D`, `config`; `gh pr merge`; `rm` with recursive and force in any form; every PowerShell deletion (`Remove-Item` and aliases, `.NET` `Delete`); `curl`, `wget`, PowerShell web cmdlets and `.NET` web clients; `sudo`; words naming secret files. Looks inside `&&`/`;`/`\|` chains, subshells, `$(...)`, backticks, `sh -c`, `powershell -Command`, `cmd /c`, `eval`, `Invoke-Expression`, wrappers (`env`, `timeout`, `xargs`), here-documents fed to a shell, full program paths | Variables (`$cmd`), scripts written and then run, interpreters (`python -c`, `node -e`), Git aliases, encoded payloads other than `-EncodedCommand` (blocked outright), anything a permitted program does at run time |
-| `protect_paths.py` (Read, Edit, Write, MultiEdit, NotebookEdit, Grep; fail-closed) | `.env`/`.env.*`, `*.pem`, `*.key`, `secrets/`, `.ssh`, `.aws`, `.config/gh` **at any location**, in lexical and resolved form (symbolic links, Windows junctions, `..`); writes under `.git/`; Grep `path` and `glob` | Glob (lists names only), Grep without `path` (ripgrep skips git-ignored files, which normally include `.env`), MCP and web tools, shell access (see `guard_shell.py`), files opened by other programs |
-| `format_python.py` (Edit, Write, MultiEdit; fail-open) | `ruff format` on regular `.py`/`.pyi` files that resolve inside the project | Symbolic links, files outside the project, protected paths, `.git`/`.venv`/`node_modules` (never touched) |
+| `protect_paths.py` (Read, Edit, Write, MultiEdit, NotebookEdit, Grep; fail-closed) | `.env`/`.env.*`, `*.pem`, `*.key`, `secrets/`, `.ssh`, `.aws`, `.config/gh` **at any location**, checked in three forms: lexical, physical (links followed before `..`, as the OS opens the path) and logical; writes under `.git/`; Grep `path` and `glob`. Blocks network (UNC), device and URL paths **before any file system lookup**, paths that cannot be resolved, drive-relative paths, `..` after a missing directory, and paths whose physical and logical forms differ | Glob (lists names only), Grep without `path` (ripgrep skips git-ignored files, which normally include `.env`), MCP and web tools, shell access (see `guard_shell.py`), files opened by other programs, mapped network drives (look like local drives) |
+| `format_python.py` (Edit, Write, MultiEdit; fail-open) | `ruff format` on the file the OS opened, only if all three path forms agree and are inside the project | Symbolic links, files outside the project, protected paths, `.git`/`.venv`/`node_modules`, network paths, unresolvable or ambiguous paths (never touched) |
 
 Shell analysis is best effort and errs towards blocking: a command that cannot be
 parsed is blocked, and a word that names a secret file blocks the whole command
 (for example `echo .env`). Quoted text is one word, so `git commit -m "rm -rf"` is allowed.
+A quoted word that contains spaces is checked as a path only if it starts like one
+(`/`, `~`, `./`, `../`, `C:\`, `\\`): `cat "/home/me/My Docs/.env"` is blocked, while
+`git commit -m "stop tracking config/.env"` is allowed. A quoted message that starts
+like a path (for example `-m "/tmp/.env is ignored"`) is blocked.
+
+**Path semantics.** On POSIX, `link/../file` follows `link` first, so the result can
+differ from the text; on Windows, `..` is collapsed before the path is opened. The
+hooks compute both forms and block (or, for the formatter, skip) when they differ.
 
 **Fail-closed behaviour** (verified live in M4 with scoped probe hooks): a guard that
 crashes, times out or whose executable is missing blocks the call because of
@@ -124,6 +132,11 @@ are partly covered by the guard hooks above, which are themselves best effort:
     locally (no packages, no network). The formatter rewrites a file after it was
     edited; a file swapped for a link between the check and the formatting run is not
     detected.
+12. **Network locations.** Explicit UNC, device (`\\?\`, `\\.\`) and URL paths are
+    rejected from their text, before any lookup. A mapped network drive (for example
+    `Z:`) or a reparse point that leads to a network share looks like a local path, so
+    its lookup can still reach the remote host. The shell guard does not inspect UNC
+    paths in commands.
 
 ## Verifying the policy
 

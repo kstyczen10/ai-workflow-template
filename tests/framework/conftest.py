@@ -6,6 +6,7 @@ Commands in these tests are only text inside JSON: no tested command is executed
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -113,3 +114,42 @@ def symlink_or_skip():
             pytest.skip(f"symbolic links not available: {exc}")
 
     return make
+
+
+FILESYSTEM_FUNCTIONS = (
+    ("os.path", "lexists"),
+    ("os.path", "exists"),
+    ("os.path", "isfile"),
+    ("os.path", "isdir"),
+    ("os.path", "islink"),
+    ("os.path", "realpath"),
+    ("os", "stat"),
+    ("os", "lstat"),
+    ("os", "scandir"),
+    ("os", "listdir"),
+)
+
+
+@pytest.fixture
+def filesystem_calls(monkeypatch):
+    """Replace file system lookups with recorders that fail; yields the call log.
+
+    Used to prove that network (UNC) paths are rejected before any lookup that
+    could contact a remote host. No real network access happens in these tests.
+    """
+    import importlib
+
+    calls: list[tuple[str, tuple]] = []
+
+    def recorder(name: str):
+        def record(*args, **_kwargs):
+            calls.append((name, args))
+            raise OSError(f"unexpected file system access: {name}")
+
+        return record
+
+    with monkeypatch.context() as patch:
+        for module_name, attribute in FILESYSTEM_FUNCTIONS:
+            module = importlib.import_module(module_name.replace("os.path", os.path.__name__))
+            patch.setattr(module, attribute, recorder(f"{module_name}.{attribute}"))
+        yield calls

@@ -6,7 +6,7 @@
 |---|---|
 | Milestone | M4 Hooks |
 | Date | 2026-12-20 |
-| Status | PR #6 open; CI run 50691153889 on `42a375d`: 6/6 jobs passed (Linux 311 passed + 2 Windows-only junction tests skipped; Windows 313 passed; Python 3.12 and 3.13); awaiting independent review; not merged |
+| Status | PR #6 open; CI passed on `42a375d` and `0c4e91a`; independent review findings addressed locally (section 16), not yet committed (awaiting approval); not merged |
 | Branch | `feat/hooks` (from `main` at `7dccf90`) |
 | Reviewer | Pending human review |
 
@@ -19,6 +19,8 @@ and execution time. Mutation checks were run, and all 313 tests pass on Python 3
 3.13. Live in this session on Windows, the hooks blocked force pushes, `rm -fr`,
 `Remove-Item`, a `.env` read outside the project and a write under `.git/`, and the
 formatter reformatted a demo file. Probe hooks showed the fail-closed behaviour.
+After the independent review on PR #6, path resolution, quoted paths with spaces
+and network paths were fixed (section 16): 320 hook tests, 369 in total.
 Hooks are **not a sandbox**.
 
 ## 2. Objectives and scope
@@ -259,3 +261,32 @@ NOT VERIFIED:
 
 - [x] Commit M4, push `feat/hooks` and open a pull request (approved 2026-12-20).
 - [ ] Merge (human only); start M5.
+
+## 16. PR #6 review follow-up (2026-12-21)
+
+The independent review on PR #6 reported three blocking findings. The reviewer
+reproduced them with synthetic local files. This section records the fixes. The
+earlier sections describe the state before the review and are kept unchanged.
+
+| Finding | Fix | Regression tests |
+|---|---|---|
+| 1. `..` was collapsed before resolving links, so a protected-path decision was missed and the formatter selected an unrelated file (POSIX). Resolution errors fell back to lexical paths. | `resolve_path` computes the lexical, physical (OS semantics) and logical forms. It resolves the deepest existing ancestor strictly and appends only a missing tail. Any error raises (fail closed). A tail containing `..`, drive-relative paths and unanchored relative paths are rejected. Physical and logical forms that differ are ambiguous: `protect_paths` blocks, the formatter skips. | Link followed by `..` into `secrets/` (POSIX: blocked; Windows: Win32 semantics); junction followed by `..` (Windows); formatter `sub/../target.py` never formats the wrong file; symlink loop blocked; simulated resolution error blocked and skipped; new write target allowed; `..` after a missing directory; relative path without a usable working directory; drive-relative path; protected file reached through a link is not formatted |
+| 2. Shell words containing spaces were never checked. | Quoted words that start like a path (`/`, `~`, `./`, `../`, `C:\`, `\\`) are checked; other quoted text is not. | 5 Bash and 3 PowerShell protected paths with spaces are blocked; 10 commit messages and quoted texts are allowed, including messages that name protected paths |
+| 3. `realpath` ran on network paths before any check; on Windows a UNC lookup can contact the host. | UNC, device and URL paths are rejected from their text before any lookup, in the raw, expanded, joined and resolved forms; the same applies to the working directory and the formatter's project directory. | Recorders replace `lexists`, `exists`, `isfile`, `isdir`, `islink`, `realpath`, `stat`, `lstat`, `scandir` and `listdir`, and the tests assert they were never called. Covered: 6 network paths × 3 tools, a network working directory, 4 formatter paths, a network project directory. One end-to-end block. No real network access. |
+
+Verification (local, Windows, 2026-12-21):
+
+| Check | Result | Status |
+|---|---|---|
+| Hook tests / full suite, Python 3.12 and 3.13 | 320 / 369 passed | [Verified] |
+| Mutation: network check removed / resolution errors downgraded / formatter network check removed / guard skips quoted paths / guard checks all quoted text | 3 / 2 / 4 / 7 / 3 failed (caught) | [Verified] |
+| Mutation: old normalise-then-resolve order | **Survives on Windows**, where both orders give the same result. The POSIX tests target it, but this mutation was not run on Linux. | NOT VERIFIED |
+| POSIX branches of the new tests (symlink plus `..`, `..` after a missing directory) | Run only in Linux CI, which is pending until the fixes are pushed | Pending |
+| Python 3.13 on Windows: `os.path.isabs('/project')` is now False | First run of the 3.13 suite: 12 failed. Fixed by treating rooted paths as anchored on both versions, then 369 passed. | [Verified] |
+| M3 `permissions` block | Unchanged (hash test) | [Verified] |
+| Quality gates (see below) | Pass | [Verified] |
+
+Live checks before the fixes still apply. The new behaviour was not re-checked in a
+live Claude Code session; it is NOT VERIFIED live. Residual limits: mapped network
+drives and reparse points to network shares cannot be recognised from the text
+(`docs/security-model.md`, gap 12).

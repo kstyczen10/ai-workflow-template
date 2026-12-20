@@ -6,6 +6,8 @@ import os
 import sys
 from pathlib import Path
 
+import _hooklib
+import format_python
 import pytest
 from conftest import MALFORMED_INPUTS, event, run_hook
 
@@ -167,3 +169,79 @@ def test_formatting_runs_under_two_seconds(project: Path) -> None:
     run = format_hook(post_edit(target), project)
     assert run.returncode == 0
     assert run.seconds < 2.0
+
+
+# --- PR #6 review: unrelated or protected files must never be selected ------------
+
+
+def test_link_followed_by_parent_never_formats_an_unrelated_file(
+    project: Path, symlink_or_skip
+) -> None:
+    """`sub/../target.py` where `sub` links to `a/b`: lexically project/target.py,
+    physically (POSIX) project/a/target.py."""
+    real_dir = project / "a" / "b"
+    real_dir.mkdir(parents=True)
+    symlink_or_skip(project / "sub", real_dir, directory=True)
+    lexical_target = project / "target.py"
+    physical_target = project / "a" / "target.py"
+    lexical_target.write_text(UGLY, encoding="utf-8")
+    physical_target.write_text(UGLY, encoding="utf-8")
+    raw = f"{project}{os.sep}sub{os.sep}..{os.sep}target.py"
+    run = format_hook(post_edit(Path(raw)), project)
+    assert run.returncode == 0
+    if sys.platform == "win32":
+        # Win32 collapses '..' first, so the edited file is project/target.py.
+        assert lexical_target.read_text(encoding="utf-8") == PRETTY
+        assert physical_target.read_text(encoding="utf-8") == UGLY
+    else:
+        # Ambiguous on POSIX: neither file may be touched.
+        assert "differently" in run.stderr
+        assert lexical_target.read_text(encoding="utf-8") == UGLY
+        assert physical_target.read_text(encoding="utf-8") == UGLY
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "\\\\server\\share\\module.py",
+        "//server/share/module.py",
+        "\\\\?\\UNC\\server\\share\\module.py",
+        "file://server/share/module.py",
+    ],
+)
+def test_network_path_is_skipped_without_lookup(raw: str, project: Path, filesystem_calls) -> None:
+    payload = post_edit(Path("placeholder.py"))
+    payload["tool_input"]["file_path"] = raw
+    path, reason = format_python.target(payload, str(project))
+    assert path is None
+    assert "network" in reason
+    assert filesystem_calls == []
+
+
+def test_network_project_dir_is_skipped_without_lookup(filesystem_calls) -> None:
+    payload = post_edit(Path("C:/project/module.py"))
+    path, _reason = format_python.target(payload, "\\\\server\\share\\project")
+    assert path is None
+    assert filesystem_calls == []
+
+
+def test_resolution_error_skips(monkeypatch: pytest.MonkeyPatch, project: Path) -> None:
+    target = project / "module.py"
+    target.write_text(UGLY, encoding="utf-8")
+
+    def broken(*_args, **_kwargs):
+        raise _hooklib.PathResolutionError("path could not be resolved (OSError)")
+
+    monkeypatch.setattr(format_python, "resolve_path", broken)
+    path, reason = format_python.target(post_edit(target), str(project))
+    assert path is None
+    assert "not resolved" in reason
+
+
+def test_protected_file_reached_through_link_is_untouched(project: Path, symlink_or_skip) -> None:
+    secrets = project / "secrets"
+    secrets.mkdir()
+    (secrets / "conf.py").write_text(UGLY, encoding="utf-8")
+    symlink_or_skip(project / "settings_dir", secrets, directory=True)
+    assert format_hook(post_edit(project / "settings_dir" / "conf.py"), project).returncode == 0
+    assert (secrets / "conf.py").read_text(encoding="utf-8") == UGLY

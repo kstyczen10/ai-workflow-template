@@ -47,6 +47,7 @@ ALLOWED_IMPORTS = {
     "__future__",
     "_hooklib",
     "collections.abc",
+    "dataclasses",
     "itertools",
     "json",
     "os",

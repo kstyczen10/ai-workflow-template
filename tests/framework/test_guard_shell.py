@@ -83,6 +83,12 @@ BLOCKED_BASH = [
     "cmd /c del build",
     "Remove-Item build",
     "echo 'unterminated",
+    # PR #6 review: protected paths inside quoted arguments with spaces
+    'cat "/home/me/My Docs/.env"',
+    "cat '/c/Users/me/Some Dir/secrets/token.txt'",
+    'cp "./My Keys/server.pem" backup.pem',
+    'less "~/Cloud Drive/.aws/credentials"',
+    'cat "../Shared Folder/.env.production"',
 ]
 
 ALLOWED_BASH = [
@@ -115,6 +121,15 @@ ALLOWED_BASH = [
     "cat docs/environment.md",
     "ls .envrc",
     "cat keys.py",
+    # PR #6 review: ordinary quoted text and commit messages stay allowed
+    'git commit -m "fix: ignore .env files"',
+    'git commit -m "rotate keys described in docs/server.pem guide"',
+    'git commit -m "docs: mention ~/.ssh setup in the guide"',
+    "echo 'see ./docs for secrets handling'",
+    'cat "/home/me/My Docs/notes.txt"',
+    'git commit -m "stop tracking config/.env"',
+    'git commit -m "remove docs/secrets/notes"',
+    'git commit -m "rename the cert to server.pem"',
 ]
 
 BLOCKED_POWERSHELL = [
@@ -141,6 +156,9 @@ BLOCKED_POWERSHELL = [
     "Get-Content .env",
     "Get-Content C:\\Users\\me\\.ssh\\id_ed25519",
     "git status; git reset --hard",
+    "Get-Content 'C:\\Users\\Me\\My Files\\.ssh\\id_ed25519'",
+    'Get-Content "C:/Users/Me/Some Dir/.env"',
+    'Copy-Item "D:\\Old Backups\\secrets\\a.txt" .',
 ]
 
 ALLOWED_POWERSHELL = [
@@ -150,6 +168,8 @@ ALLOWED_POWERSHELL = [
     "Write-Output 'Remove-Item is denied'",
     "Get-Content README.md",
     "git log --oneline -5",
+    'git commit -m "Remove secrets/ mention from docs"',
+    'Get-Content "C:\\Users\\Me\\My Files\\notes.txt"',
 ]
 
 

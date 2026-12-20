@@ -50,6 +50,23 @@ Add three Python hooks in `.claude/hooks/`, registered in `.claude/settings.json
 - **Adding hooks to the coverage gate**: would change a quality gate; hooks are tested
   through subprocesses and their own tests instead.
 
+## Review follow-up (PR #6)
+
+The independent review found that paths were normalised before links were resolved
+(missing protected-path decisions and a formatter selecting an unrelated file on
+POSIX), that quoted shell paths with spaces were ignored, and that `realpath` was
+called on network paths. Decisions:
+
+- Resolve the path as given (physical form) and the collapsed path (logical form);
+  check lexical, physical and logical forms; block, or skip for the formatter, when
+  physical and logical differ.
+- Resolve the deepest existing ancestor strictly and append only a missing tail;
+  never fall back to the lexical form on errors. `..` in a missing tail,
+  drive-relative paths and relative paths without an absolute working directory
+  are rejected.
+- Reject UNC, device and URL paths from their text before any file system call.
+- Check quoted shell words with spaces as paths when they start like a path.
+
 ## Consequences
 
 - Several M3 gaps are narrowed (see `docs/security-model.md`), but hooks remain

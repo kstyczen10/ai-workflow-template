@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
 
+import _hooklib
 import protect_paths
 import pytest
 from conftest import MALFORMED_INPUTS, event, is_event_for_other_tool, run_hook
@@ -145,3 +147,143 @@ def test_subprocess_runs_under_two_seconds() -> None:
     run = run_hook("protect_paths.py", event("Read", {"file_path": "/project/README.md"}))
     assert run.returncode == 0
     assert run.seconds < 2.0
+
+
+# --- PR #6 review: path resolution, ambiguity and network paths -------------------
+
+NETWORK_PATHS = [
+    "\\\\server\\share\\notes.txt",
+    "//server/share/notes.txt",
+    "\\\\?\\UNC\\server\\share\\notes.txt",
+    "\\\\.\\pipe\\name",
+    "\\\\?\\C:\\notes.txt",
+    "file://server/share/notes.txt",
+]
+
+
+@pytest.mark.parametrize("raw", NETWORK_PATHS)
+@pytest.mark.parametrize("tool", ["Read", "Write", "Grep"])
+def test_network_paths_are_rejected_without_lookup(raw: str, tool: str, filesystem_calls) -> None:
+    field = "path" if tool == "Grep" else "file_path"
+    with pytest.raises(_hooklib.PathResolutionError, match=r"network|URL"):
+        protect_paths.check(event(tool, {field: raw, "pattern": "x", "content": "x"}))
+    assert filesystem_calls == []
+
+
+def test_relative_path_under_network_cwd_is_rejected_without_lookup(filesystem_calls) -> None:
+    payload = event("Read", {"file_path": "notes.txt"}, cwd="\\\\server\\share")
+    with pytest.raises(_hooklib.PathResolutionError):
+        protect_paths.check(payload)
+    assert filesystem_calls == []
+
+
+def test_network_path_blocks_end_to_end() -> None:
+    run = run_hook("protect_paths.py", event("Read", {"file_path": "//server/share/a.txt"}))
+    assert run.returncode == 2
+    assert "network" in run.stderr
+
+
+def test_resolution_error_fails_closed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    target = tmp_path / "notes.txt"
+    target.write_text("dummy\n", encoding="utf-8")
+
+    def broken(*_args, **_kwargs):
+        raise OSError("simulated resolution failure")
+
+    monkeypatch.setattr(os.path, "realpath", broken)
+    with pytest.raises(_hooklib.PathResolutionError, match="could not be resolved"):
+        protect_paths.check(event("Read", {"file_path": str(target)}))
+
+
+def test_resolution_error_blocks_through_runner(monkeypatch, capsys) -> None:
+    def broken(*_args, **_kwargs):
+        raise _hooklib.PathResolutionError("path could not be resolved (OSError)")
+
+    monkeypatch.setattr(protect_paths, "resolve_path", broken)
+    payload = json.dumps(event("Read", {"file_path": "/project/notes.txt"})).encode()
+    monkeypatch.setattr("sys.stdin", type("S", (), {"buffer": _Stream(payload)}))
+    assert protect_paths.main() == 2
+    assert "failing closed" in capsys.readouterr().err
+
+
+class _Stream:
+    def __init__(self, data: bytes) -> None:
+        self.data = data
+
+    def read(self, _size: int = -1) -> bytes:
+        return self.data
+
+
+@pytest.mark.parametrize("cwd", [None, "relative/dir"])
+def test_relative_path_without_usable_cwd_fails_closed(cwd) -> None:
+    payload = event("Read", {"file_path": "notes.txt"})
+    payload["cwd"] = cwd
+    with pytest.raises(_hooklib.PathResolutionError, match="working directory"):
+        protect_paths.check(payload)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="drive-relative paths exist only on Windows")
+def test_drive_relative_path_fails_closed() -> None:
+    with pytest.raises(_hooklib.PathResolutionError, match="drive-relative"):
+        protect_paths.check(event("Read", {"file_path": "C:notes.txt"}))
+
+
+def test_new_write_target_in_new_directories_is_allowed(tmp_path: Path) -> None:
+    target = tmp_path / "new" / "deeper" / "file.txt"
+    assert protect_paths.check(event("Write", {"file_path": str(target), "content": "x"})) is None
+
+
+def test_parent_component_after_missing_directory(tmp_path: Path) -> None:
+    raw = f"{tmp_path}{os.sep}missing{os.sep}..{os.sep}file.txt"
+    decision = event("Write", {"file_path": raw, "content": "x"})
+    if sys.platform == "win32":
+        # Windows collapses '..' as text before opening, so this is tmp_path/file.txt.
+        assert protect_paths.check(decision) is None
+    else:
+        with pytest.raises(_hooklib.PathResolutionError, match="missing directory"):
+            protect_paths.check(decision)
+
+
+def test_link_followed_by_parent_component(tmp_path: Path, symlink_or_skip) -> None:
+    """`data/../token.txt` where `data` links into a secrets directory."""
+    vault = tmp_path / "vault" / "secrets" / "sub"
+    vault.mkdir(parents=True)
+    (vault.parent / "token.txt").write_text("dummy\n", encoding="utf-8")
+    project = tmp_path / "project"
+    project.mkdir()
+    symlink_or_skip(project / "data", vault, directory=True)
+    raw = f"{project}{os.sep}data{os.sep}..{os.sep}token.txt"
+    decision = event("Read", {"file_path": raw})
+    if sys.platform == "win32":
+        # Win32 collapses '..' first: the target is project/token.txt (not protected).
+        assert protect_paths.check(decision) is None
+    else:
+        # POSIX follows the link first: the target is vault/secrets/token.txt.
+        reason = protect_paths.check(decision)
+        assert reason and ("differently" in reason or "secrets" in reason)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="junctions exist only on Windows")
+def test_junction_followed_by_parent_component_uses_windows_semantics(tmp_path: Path) -> None:
+    import _winapi
+
+    vault = tmp_path / "vault" / "secrets" / "sub"
+    vault.mkdir(parents=True)
+    (vault / "inner.txt").write_text("dummy\n", encoding="utf-8")
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "README.md").write_text("dummy\n", encoding="utf-8")
+    _winapi.CreateJunction(str(vault), str(project / "data"))
+    through = f"{project}\\data\\inner.txt"
+    back_out = f"{project}\\data\\..\\README.md"
+    assert protect_paths.check(event("Read", {"file_path": through}))
+    assert protect_paths.check(event("Read", {"file_path": back_out})) is None
+
+
+def test_symlink_loop_fails_closed(tmp_path: Path, symlink_or_skip) -> None:
+    first, second = tmp_path / "first", tmp_path / "second"
+    symlink_or_skip(first, second)
+    symlink_or_skip(second, first)
+    run = run_hook("protect_paths.py", event("Read", {"file_path": str(first)}))
+    assert run.returncode == 2
+    assert "failing closed" in run.stderr

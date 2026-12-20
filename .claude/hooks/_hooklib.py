@@ -14,7 +14,7 @@ import json
 import os
 import sys
 from collections.abc import Callable
-from pathlib import Path
+from dataclasses import dataclass
 from typing import BinaryIO
 
 EXIT_NO_OBJECTION = 0
@@ -67,6 +67,8 @@ def run_guard(name: str, check: Callable[[dict], str | None]) -> int:
     """Run a guard and fail closed: any error blocks the tool call."""
     try:
         reason = check(read_event())
+    except PathResolutionError as exc:
+        reason = f"{exc}; failing closed"
     except HookInputError as exc:
         reason = f"invalid hook input: {exc}; failing closed"
     except Exception as exc:
@@ -112,26 +114,120 @@ def write_protected_reason(path: str) -> str | None:
     return None
 
 
-def candidate_paths(raw: str, cwd: str | None) -> list[str]:
-    """Return the lexical and the fully resolved form of a path.
+class PathResolutionError(HookInputError):
+    """A path is a network path, ambiguous, or could not be resolved."""
 
-    The resolved form follows symbolic links and, on Windows, junctions
-    (`os.path.realpath`), so a link inside the project that points at a protected
-    file is caught as well. Both forms are checked by the callers.
+
+NETWORK_PREFIXES = ("\\\\", "//", "\\/", "/\\")
+URL_SCHEMES = ("file:", "smb:", "http:", "https:", "ftp:")
+
+
+def network_path_reason(path: str) -> str | None:
+    """Return why `path` is an explicit network, device or URL path, or None.
+
+    Checked on the text only, before any file system call: on Windows, merely
+    resolving a UNC path can contact the remote host and send credentials.
+    Mapped network drives (for example `Z:`) cannot be recognised from the text.
     """
+    text = path.strip()
+    if text.startswith(NETWORK_PREFIXES):
+        return "network or device path (UNC); not resolved"
+    if text.casefold().startswith(URL_SCHEMES):
+        return "URL instead of a local path; not resolved"
+    return None
+
+
+@dataclass(frozen=True)
+class ResolvedPath:
+    """The forms of one path that a decision must take into account.
+
+    - `lexical`: absolute path with `.` and `..` collapsed as text.
+    - `physical`: what the operating system opens for the path as given (links
+      followed component by component, so `link/..` leaves the link's target on
+      POSIX; on Windows `..` is collapsed first, as the Win32 API does).
+    - `logical`: the lexical form with links resolved.
+    """
+
+    lexical: str
+    physical: str
+    logical: str
+
+    @property
+    def ambiguous(self) -> bool:
+        return os.path.normcase(self.physical) != os.path.normcase(self.logical)
+
+    def forms(self) -> tuple[str, ...]:
+        return (self.lexical, self.physical, self.logical)
+
+
+def _strip_trailing_separators(path: str) -> str:
+    drive, rest = os.path.splitdrive(path)
+    trimmed = rest.rstrip("\\/")
+    return drive + trimmed if trimmed else path
+
+
+def _resolve_existing(path: str) -> str:
+    """Resolve the deepest existing ancestor strictly and append the missing tail.
+
+    A missing tail is a genuinely new target (for example a file to be written).
+    `..` inside a missing tail cannot be resolved reliably and is rejected.
+    Any resolution error propagates; callers fail closed.
+    """
+    current = _strip_trailing_separators(path)
+    tail: list[str] = []
+    while not os.path.lexists(current):
+        head, name = os.path.split(current)
+        if not name or head == current:
+            break
+        tail.append(name)
+        current = head
+    if os.pardir in tail:
+        raise PathResolutionError("'..' after a missing directory; cannot resolve reliably")
+    base = os.path.realpath(current, strict=True)
+    return os.path.join(base, *reversed(tail)) if tail else base
+
+
+def _is_anchored(path: str) -> bool:
+    """True for absolute paths and, on Windows, rooted paths such as `/project`.
+
+    Python 3.13 no longer treats a rooted path without a drive as absolute on
+    Windows; the hooks keep the 3.12 behaviour (the current drive) on both versions.
+    """
+    return os.path.isabs(path) or path[:1] in ("/", "\\")
+
+
+def resolve_path(raw: str, cwd: str | None) -> ResolvedPath:
+    """Resolve a tool path without collapsing `..` before following links.
+
+    Raises PathResolutionError for network paths (before any file system access),
+    drive-relative or unanchored relative paths, and any resolution failure.
+    """
+    reason = network_path_reason(raw)
+    if reason:
+        raise PathResolutionError(reason)
     expanded = os.path.expanduser(raw)
-    path = Path(expanded)
-    if not path.is_absolute() and cwd:
-        path = Path(cwd) / path
-    lexical = os.path.normpath(str(path))
-    candidates = [lexical]
+    if network_path_reason(expanded):
+        raise PathResolutionError("network or device path (UNC); not resolved")
+    if not _is_anchored(expanded):
+        if os.path.splitdrive(expanded)[0]:
+            raise PathResolutionError("drive-relative path; cannot resolve reliably")
+        if not cwd or not _is_anchored(cwd) or network_path_reason(cwd):
+            raise PathResolutionError("relative path without a usable working directory")
+        expanded = os.path.join(cwd, expanded)
+    lexical = os.path.normpath(expanded)
+    if network_path_reason(lexical):
+        raise PathResolutionError("network or device path (UNC); not resolved")
     try:
-        resolved = os.path.realpath(lexical)
-    except (OSError, ValueError):
-        resolved = lexical
-    if resolved != lexical:
-        candidates.append(resolved)
-    return candidates
+        physical = _resolve_existing(expanded)
+        logical = _resolve_existing(lexical)
+    except PathResolutionError:
+        raise
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise PathResolutionError(f"path could not be resolved ({type(exc).__name__})") from None
+    for resolved in (physical, logical):
+        if network_path_reason(resolved):
+            raise PathResolutionError("path resolves to a network location")
+    return ResolvedPath(lexical, physical, logical)
 
 
 def is_inside(path: str, root: str) -> bool:
