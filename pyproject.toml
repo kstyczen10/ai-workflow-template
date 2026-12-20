@@ -24,7 +24,7 @@ dev = [
 ]
 
 [build-system]
-requires = ["hatchling>=1.27"] # 1.27+ supports SPDX license expressions (PEP 639)
+requires = ["hatchling>=1.33.0"] # 1.27+ supports SPDX license expressions (PEP 639)
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
