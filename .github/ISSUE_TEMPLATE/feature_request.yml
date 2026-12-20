@@ -1,0 +1,32 @@
+name: Feature request
+description: Propose a change to the template or the demo application.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Workflow and documentation
+        - Agent configuration
+        - Quality gates and CI
+        - Demo application
+    validations:
+      required: true

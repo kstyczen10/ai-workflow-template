@@ -2,7 +2,9 @@
 
 Reusable AI-assisted software engineering framework with agent workflows, skills, quality gates and CI/CD.
 
-> **Status:** early development (milestone M0, Foundation). See the [roadmap](docs/roadmap.md).
+[![CI](https://github.com/kstyczen10/ai-workflow-template/actions/workflows/ci.yml/badge.svg)](https://github.com/kstyczen10/ai-workflow-template/actions/workflows/ci.yml)
+
+> **Status:** early development (milestone M1, Continuous integration). See the [roadmap](docs/roadmap.md).
 
 ## What this is
 
@@ -16,16 +18,20 @@ is demonstrated on a small demo application, `releasenote`.
 Requirements: [uv](https://docs.astral.sh/uv/).
 
 ```shell
-uv sync
-uv run pytest
-uv run ruff check
+uv sync --locked
+uv run --locked pytest
+uv run --locked pre-commit install
 ```
+
+`--locked` fails instead of silently changing `uv.lock`. All checks are listed in
+[docs/quality-gates.md](docs/quality-gates.md).
 
 ## Documentation
 
 - [Requirements](docs/requirements.md)
 - [Architecture](docs/architecture.md)
 - [Roadmap and milestone acceptance criteria](docs/roadmap.md)
+- [Quality gates and CI](docs/quality-gates.md)
 - [Architecture Decision Records](docs/adr/)
 - [Milestone reports](docs/reports/) (latest: [LATEST.md](docs/reports/LATEST.md))
 

@@ -1,0 +1,32 @@
+version: 2
+
+updates:
+  # GitHub Actions pinned by commit SHA; Dependabot updates the SHA and tag comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+
+  # Python dependencies in pyproject.toml and uv.lock.
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python-dev-dependencies:
+        dependency-type: development
+    commit-message:
+      prefix: build
+
+  # Hook revisions in .pre-commit-config.yaml (frozen SHAs).
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build

@@ -19,8 +19,8 @@ In addition to its own acceptance criteria, every milestone must:
 
 | Milestone | Status |
 |---|---|
-| M0 Foundation | In review |
-| M1 Continuous integration | Planned |
+| M0 Foundation | Done (PR #1 merged) |
+| M1 Continuous integration | Implemented locally, pending CI run and review |
 | M2 Agent instructions | Planned |
 | M3 Permissions | Planned |
 | M4 Hooks | Planned |
@@ -57,13 +57,22 @@ request and issue templates.
 
 Acceptance criteria:
 
-- [ ] CI runs Ruff and pytest on `{ubuntu-latest, windows-latest} x {3.12, 3.13}`.
-- [ ] CI uses a pinned uv version and caches dependencies.
-- [ ] CI passes with no repository secrets.
-- [ ] A secret scanner runs in pre-commit and CI; a planted fake secret on a test branch fails the check.
-- [ ] Workflow permissions are least-privilege (`contents: read`).
-- [ ] Pull request template contains spec link, gate checklist and AI assistance disclosure.
-- [ ] CI total duration < 5 minutes.
+Items marked *(CI)* can only be confirmed by a published GitHub Actions run.
+
+- [x] CI workflow runs Ruff lint and format checks, and pytest with the coverage gate on
+      `{ubuntu-latest, windows-latest} x {3.12, 3.13}`. *(Configured; execution pending CI.)*
+- [ ] *(CI)* All CI jobs pass on the M1 pull request.
+- [x] External actions pinned by commit SHA; uv pinned to an exact version; uv cache enabled.
+- [x] Dependencies installed with `uv sync --locked`; README quick start uses locked commands.
+- [x] No repository secrets or paid services referenced by the workflow.
+- [x] Workflow permissions are least-privilege (`contents: read`; `persist-credentials: false`).
+- [x] Secret scanner runs in pre-commit (staged changes) and is configured in CI (full history).
+- [x] A synthetic secret in an isolated local repository is blocked by the pre-commit hook and
+      detected by a history scan; nothing token-like is committed or published.
+- [x] Pre-commit, Dependabot, pull request and issue templates exist and parse.
+- [x] Pull request template contains spec link, gate checklist and AI assistance disclosure.
+- [ ] *(CI)* CI total duration < 5 minutes.
+- [ ] Branch protection for `main` configured (manual repository setting, after the first CI run).
 
 ## M2 Agent instructions
 

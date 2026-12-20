@@ -1,38 +1,37 @@
-# Latest Milestone: M0 Foundation
+# Latest Milestone: M1 Continuous Integration
 
 - Date: 2026-12-20
-- Status: Complete, in code review (pull request to `main`, not merged)
-- Branch: `chore/foundation` (base `main` at `9d44406`)
-- Commit: `feat: establish AI workflow template foundation` (SHA in the pull request)
-- Full report: [M0-foundation.md](M0-foundation.md)
+- Status: Implemented and validated locally; pull request opened; GitHub Actions results pending (see the pull request checks)
+- Branch: `feat/continuous-integration` (base `main` at `adfdd2c`)
+- Full report: [M1-continuous-integration.md](M1-continuous-integration.md)
+- Previous: [M0-foundation.md](M0-foundation.md) (merged in PR #1)
 
 ## Outcome
 
-Requirements, architecture, roadmap (M0-M10 with acceptance criteria), ADRs
-0001-0006, milestone reporting standard, MIT license and a uv-managed Python
-skeleton for the `releasenote` demo package. No Claude Code configuration yet.
+GitHub Actions workflow (`quality`, `test` on `{ubuntu, windows} x {3.12, 3.13}`,
+`secret-scan` over full history), pre-commit with Gitleaks and Ruff-from-lockfile,
+Dependabot (actions, uv, pre-commit), PR and issue templates, locked quick start,
+`docs/quality-gates.md`, ADR-0007. PR #1 review follow-ups addressed.
 
-## Verified results (Windows 11)
+## Verified locally (Windows 11)
 
-- `uv lock --check`: up to date.
-- `uv run --locked ruff check` and `ruff format --check`: pass (Ruff 0.17.8).
-- `uv run --locked --python 3.12 pytest` / `--python 3.13`: 2 passed each, coverage 100%.
-- Export of the staged files to an empty directory: `uv sync --locked` and tests pass.
-- `uv build`: wheel metadata correct (`License-Expression: MIT`, `Requires-Python: >=3.12`).
-- Pre-commit review: no secrets, private configuration, personal paths or generated files committed.
+- `uv lock --check`; Ruff lint and format: pass.
+- pytest on Python 3.12.16 and 3.13.17: 2 passed each, coverage 100% (one-statement package).
+- `pre-commit run --all-files`: all hooks pass; YAML/TOML parse.
+- Gitleaks: synthetic token in an isolated repo blocked (`github-pat`) and found in history;
+  project history and working tree clean.
 
 ## Not verified
 
-- Linux (planned for CI in M1).
-- Clean `git clone` of the commit: run after the commit; result in the pull request description.
+- Any GitHub Actions job (workflow not yet published), Linux, CI duration.
+- Workflow syntax beyond YAML parsing (no actionlint).
 
-## Deviations and issues
+## Deviations
 
-- winget source agreements were accepted without a separate confirmation.
-- Python 3.12 had to be installed from the user's terminal because the agent sandbox
-  could not create uv's interpreter link.
+- Scanner test uses an isolated local repository instead of a test branch (no token published).
 
 ## Awaiting human approval
 
-1. Independent code review and merge of the M0 pull request.
-2. Start M1 (Continuous integration).
+1. Review of the first CI run on the M1 pull request.
+2. Branch protection on `main` after CI is green.
+3. Merge; then M2.
