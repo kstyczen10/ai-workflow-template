@@ -26,7 +26,7 @@ ai-workflow-template/
 ├── .pre-commit-config.yaml                                                                  (M1)
 ├── Dockerfile, .dockerignore                                                                (M8)
 ├── .claude/
-│   ├── settings.json            # [NATIVE] team permissions + hooks                         (M3, M4)
+│   ├── settings.json            # [NATIVE] permissions (M3, verified); hooks added in M4    (M3, M4)
 │   ├── agents/                  # [NATIVE] subagents                                        (M6)
 │   ├── skills/                  # [NATIVE] skills                                           (M5)
 │   └── hooks/                   # [CONVENTION] Python scripts invoked by hooks              (M4)
@@ -36,6 +36,7 @@ ai-workflow-template/
 │   ├── requirements.md, architecture.md, roadmap.md                                         (M0)
 │   ├── quality-gates.md         # local commands, pre-commit, CI jobs, branch protection    (M1)
 │   ├── context-engineering.md   # context layers, loading rules, resuming work             (M2)
+│   ├── security-model.md        # permission policy, known gaps, verification              (M3)
 │   ├── adr/                     # Architecture Decision Records                             (M0+)
 │   ├── reports/                 # [CONVENTION] milestone reports + LATEST.md (ADR-0006)     (M0+)
 │   └── ...                      # workflow, context engineering, security model, agents     (M2+)

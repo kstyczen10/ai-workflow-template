@@ -62,7 +62,7 @@ package and says nothing yet about demo or hook behaviour.
 ## Reproducibility limits
 
 - `uv.lock` pins every Python package used in development and CI.
-- The build backend (`hatchling>=1.27`) has only a lower bound; builds use the
+- The build backend (`hatchling>=1.33.0`, raised by Dependabot in PR #3) has only a lower bound; builds use the
   newest matching Hatchling at build time. This is accepted until releases are
   published; it can be tightened with an upper bound or uv's build constraints.
 - The uv version in CI is pinned in the workflow; locally, any uv able to read

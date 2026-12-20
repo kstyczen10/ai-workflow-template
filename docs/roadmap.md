@@ -21,8 +21,8 @@ In addition to its own acceptance criteria, every milestone must:
 |---|---|
 | M0 Foundation | Done (PR #1 merged) |
 | M1 Continuous integration | Done (PR #2 merged; CI on `main` passed) |
-| M2 Agent instructions | Pull request open; fresh-session check partially passed (see M2 report) |
-| M3 Permissions | Planned |
+| M2 Agent instructions | Done (PR #4 merged); approval-boundary re-check carried over to M3 |
+| M3 Permissions | Pull request open; core live scenarios passed; context check open |
 | M4 Hooks | Planned |
 | M5 Spec-Driven workflow and skills | Planned |
 | M6 Subagents | Planned |
@@ -72,9 +72,9 @@ Items marked *(CI)* can only be confirmed by a published GitHub Actions run.
 - [x] Pre-commit, Dependabot, pull request and issue templates exist and parse.
 - [x] Pull request template contains spec link, gate checklist and AI assistance disclosure.
 - [x] *(CI)* CI total duration < 5 minutes (36 s on run 50676337474).
-- [ ] Branch protection for `main` requires the six CI status checks (manual repository setting).
-      Partially met: protection enabled, no required status checks yet (verified 2026-12-20;
-      re-verified during M2: required approving reviews changed from 1 to 0, still no required checks).
+- [x] Branch protection for `main` requires the six CI status checks (manual repository setting).
+      Verified during M3 (read-only API): all six checks required, 0 required approvals,
+      admins enforced, force pushes and deletions blocked.
 
 ## M2 Agent instructions
 
@@ -101,11 +101,22 @@ Scope: `.claude/settings.json` permission rules, `docs/security-model.md`, `SECU
 
 Acceptance criteria:
 
-- [ ] Permission rule syntax verified against official documentation.
-- [ ] No `bypassPermissions` or wildcard `allow` rules.
-- [ ] `.claude/settings.local.json` is gitignored.
-- [ ] Manual scenarios recorded in `docs/verification.md`: reading `.env` is denied, `git commit` asks, `uv run pytest` runs without a prompt.
-- [ ] Security model documents known limitations (rules are not a sandbox).
+Configuration tests prove the file's content; only live checks prove enforcement.
+
+- [x] Permission rule syntax and semantics verified against official documentation (sources in the M3 report).
+- [x] No `bypassPermissions`, `bypassPermissions` mode disabled, no unrestricted `allow` rules (tested).
+- [x] Rules cover both `Bash` and `PowerShell`; commits, pushes and PR creation are `ask`;
+      `gh pr merge`, destructive Git and sensitive reads are `deny` (tested).
+- [x] Security-related configuration files are `ask` for edits (tested).
+- [x] `.claude/settings.local.json` and `CLAUDE.local.md` are gitignored (tested).
+- [x] `docs/security-model.md` documents layers, policy and known gaps (rules are not a sandbox); `SECURITY.md` exists.
+- [x] `AGENTS.md` states that only the human merges pull requests.
+- [x] Settings file validated against the published JSON schema (check-jsonschema 0.40.0, exit code 0).
+- [x] Live: reading `.env` inside the project is denied (Read tool and `cat`, in the M3 session).
+- [x] Live: `git commit` shows a permission prompt and does not run when refused (owner, `git commit --dry-run`).
+- [x] Live: approved commands run without a prompt in `default` mode (owner: `git status --short`, pytest).
+- [ ] Live: `gh pr merge --help` denied, `Remove-Item` denied and `/permissions` lists the rules (NOT VERIFIED).
+- [ ] Corrected fresh-session context check (carried over from M2; NOT VERIFIED).
 
 ## M4 Hooks
 

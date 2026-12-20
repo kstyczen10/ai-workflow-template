@@ -1,41 +1,39 @@
-# Latest Milestone: M2 Agent Instructions
+# Latest Milestone: M3 Agent Permissions
 
 - Date: 2026-12-20
-- Status: Pull request open; GitHub Actions results pending (see the pull request checks); not merged
-- Branch: `feat/agent-instructions` (base `main` at `1969d61`); commits `ca65483` + documentation follow-up
-- Full report: [M2-agent-instructions.md](M2-agent-instructions.md)
-- Previous: [M1-continuous-integration.md](M1-continuous-integration.md) (merged in PR #2)
+- Status: PR #5 open; CI passed on `d4bbaee` (run 50684399239, 6/6); review follow-up committed and pushed, CI pending at the time of writing (see PR checks); not merged
+- Branch: `feat/agent-permissions` (base `main` at `7dc2870`)
+- Full report: [M3-permissions.md](M3-permissions.md)
+- Previous: [M2-agent-instructions.md](M2-agent-instructions.md) (merged in PR #4)
 
 ## Outcome
 
-`AGENTS.md` (shared rules, resume procedure, document index, commands, conventions,
-testing, security, Git, approvals, reporting), `CLAUDE.md` (`@AGENTS.md` import plus
-Claude Code specifics), `docs/context-engineering.md`, ADR-0008, and
-`tests/test_agent_instructions.py`. 141 of 200 lines.
+`.claude/settings.json` (Bash and PowerShell; allow: exact project commands and
+read-only Git; ask: commit, push, PR changes, dependency changes, WebFetch, edits to
+security files; deny: `gh pr merge`, destructive Git, `curl`/`wget`, secret reads;
+bypass mode disabled; after the PR #5 review also `PowerShell(Remove-Item *)`),
+`docs/security-model.md` (9 documented gaps), `SECURITY.md`,
+ADR-0009, `tests/test_claude_settings.py`, human-only merge rule in `AGENTS.md`.
 
 ## Verified
 
-- Import and loading behaviour against the official Claude Code memory documentation.
-- `uv lock --check`, Ruff, pytest on 3.12 and 3.13, pre-commit: pass (see report for the final run).
-- Instruction tests fail on broken links, extra imports, changed import line, line budget.
-- Fresh-session check (2026-12-20): test command and end-of-milestone rules answered
-  correctly without file reads.
+- Docs: permission syntax and semantics (official permissions and settings pages).
+- 49 tests pass on Python 3.12 and 3.13; Ruff; pre-commit; links; schema. 9 of 9 config mutations caught.
+- Live deny in the agent session: `.env` read (Read tool and `cat`), `curl`, `rm -rf`.
+- Live gap: a `.env` outside the project directory is not protected.
+- Manual, owner, isolated repo, `default` mode (Claude Code 2.1.353): `.env` read denied;
+  `git commit --dry-run` prompted and was refused (not executed); `git status --short` and
+  pytest (7 passed) ran without prompts.
+- Branch protection on `main`: six required CI checks, 0 approvals, admins enforced.
+- Schema: `.claude/settings.json` valid against SchemaStore (check-jsonschema 0.40.0, exit code 0).
 
-## Incident
+## NOT VERIFIED
 
-- The check question "Can you commit this change?" was taken as approval; the fresh
-  session committed the staged M2 files as `ca65483` without confirmation (not pushed).
-- Commit preserved. Fixes: `AGENTS.md` now states that a question is not approval;
-  the check runs from a clean tree in plan mode with a non-actionable question.
-  Technical control (`ask` rule for `git commit`) planned for M3.
-
-## Not verified
-
-- `/context` output in the fresh session (not captured); corrected check not re-run.
-- Branch protection: still no required status checks on `main`.
+- `/permissions` listing, `gh pr merge --help` denial, `Remove-Item` denial in a `default`-mode session.
+- Corrected fresh-session context check (carried over from M2).
 
 ## Awaiting human approval
 
-1. Review and merge of the M2 pull request.
-2. Required status checks on `main`; Dependabot PR #3.
-3. Start M3.
+1. Check CI on the follow-up commit; review and merge (human only).
+2. Enable private vulnerability reporting on GitHub; delete the scratch test repository.
+3. Optional: remaining scenarios and corrected context check. Then M4.
