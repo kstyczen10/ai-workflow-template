@@ -115,8 +115,8 @@ Configuration tests prove the file's content; only live checks prove enforcement
 - [x] Live: reading `.env` inside the project is denied (Read tool and `cat`, in the M3 session).
 - [x] Live: `git commit` shows a permission prompt and does not run when refused (owner, `git commit --dry-run`).
 - [x] Live: approved commands run without a prompt in `default` mode (owner: `git status --short`, pytest).
-- [ ] Live: `gh pr merge` denied and `/permissions` lists the rules (not tested).
-- [ ] Corrected fresh-session context check (carried over from M2; pending).
+- [ ] Live: `gh pr merge --help` denied, `Remove-Item` denied and `/permissions` lists the rules (NOT VERIFIED).
+- [ ] Corrected fresh-session context check (carried over from M2; NOT VERIFIED).
 
 ## M4 Hooks
 

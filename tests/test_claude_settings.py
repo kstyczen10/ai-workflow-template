@@ -90,6 +90,20 @@ def test_merge_and_destructive_git_denied(permissions: dict, shell: str, command
     assert f"{shell}({command} *)" in permissions["deny"]
 
 
+def test_file_deletion_denied_in_both_shells(permissions: dict) -> None:
+    # PowerShell has no direct `rm -rf` rule: aliases such as rm, del, ri and rd are
+    # canonicalised to Remove-Item, so one rule covers them (regression, PR #5 review).
+    assert "Bash(rm -rf *)" in permissions["deny"]
+    assert "PowerShell(Remove-Item *)" in permissions["deny"]
+
+
+def test_file_deletion_never_allowed_or_merely_asked(permissions: dict) -> None:
+    for kind in ("allow", "ask"):
+        for rule in permissions[kind]:
+            assert "Remove-Item" not in rule, f"deletion in {kind}: {rule}"
+            assert "rm -" not in rule, f"deletion in {kind}: {rule}"
+
+
 @pytest.mark.parametrize(
     "rule", ["Read(.env)", "Read(.env.*)", "Read(**/secrets/**)", "Read(~/.ssh/**)"]
 )

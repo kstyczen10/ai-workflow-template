@@ -6,21 +6,23 @@
 |---|---|
 | Milestone | M3 Agent permissions and security model |
 | Date | 2026-12-20 |
-| Status | Implemented; configuration tested and schema-valid; core live scenarios passed (manual, `default` mode); some scenarios untested; pull request pending CI |
+| Status | PR #5 open (CI passed on `d4bbaee`); review follow-up committed and pushed, its CI pending at the time of writing (see PR checks); core live scenarios passed; some scenarios NOT VERIFIED |
 | Branch | `feat/agent-permissions` |
 | Reviewer | Pending human review |
 
 M3 adds a project-level Claude Code permission policy (`.claude/settings.json`)
 for Bash and PowerShell, verified against the official documentation, with
 `bypassPermissions` disabled; `docs/security-model.md` with documented gaps;
-`SECURITY.md`; ADR-0009; 38 configuration tests (mutation-tested); and a
+`SECURITY.md`; ADR-0009; 40 configuration tests (mutation-tested); and a
 human-only merge rule in `AGENTS.md`. Deny rules were observed enforcing in
 this session (reads of `.env`, `cat .env`, `curl`, `rm -rf`). The settings file
 validates against the published SchemaStore schema (check-jsonschema 0.40.0,
 exit code 0). Manual tests by the owner in an isolated repository (Claude Code
 2.1.353, `default` mode) passed: `.env` read denied, commit prompt shown and
-refused, `git status` and pytest ran without prompts. `/permissions` listing,
-the `gh pr merge` denial and the corrected context check were not tested.
+refused, `git status` and pytest ran without prompts. NOT VERIFIED live:
+`/permissions` listing, the `gh pr merge` denial, the `Remove-Item` denial and
+the corrected context check. After the independent review of PR #5,
+`PowerShell(Remove-Item *)` was added to the deny list (section 7).
 
 ## 2. Objectives and scope
 
@@ -41,15 +43,17 @@ the `gh pr merge` denial and the corrected context check were not tested.
 - [x] Observed live deny enforcement; prepared manual scenarios.
 - [x] Schema validation with a pinned validator after explicit owner approval (section 6).
 - [x] Manual live scenarios by the owner: `.env` read, commit prompt, allowed commands (section 7).
-- [ ] Not tested: `/permissions` listing, `gh pr merge` denial in the isolated repository, corrected context check.
+- [x] PR #5 opened; CI run 50684399239 passed (6/6) on `d4bbaee`.
+- [x] PR #5 review follow-up: `PowerShell(Remove-Item *)` deny rule, 2 regression tests, security model, ADR-0009 and manual scenarios updated.
+- [ ] NOT VERIFIED: `/permissions` listing, `gh pr merge --help` denial, `Remove-Item` denial, corrected context check.
 
 ## 4. Files
 
 | Change | Path | Purpose |
 |---|---|---|
-| Created | `.claude/settings.json` | Project permission policy: 24 allow, 43 ask, 36 deny rules; bypass mode disabled |
-| Created | `tests/test_claude_settings.py` | 38 structural and policy tests |
-| Created | `docs/security-model.md` | Layers, policy, evaluation rules, 9 known gaps, manual scenarios |
+| Created | `.claude/settings.json` | Project permission policy: 24 allow, 43 ask, 37 deny rules; bypass mode disabled |
+| Created | `tests/test_claude_settings.py` | 40 structural and policy tests |
+| Created | `docs/security-model.md` | Layers, policy, evaluation rules, 9 known gaps, 8 manual scenarios |
 | Created | `SECURITY.md` | Vulnerability reporting and scope |
 | Created | `docs/adr/0009-claude-code-permission-policy.md` | Decision record (refines ADR-0005) |
 | Created | `docs/reports/M3-permissions.md` | This report |
@@ -69,7 +73,7 @@ No files deleted. Reports M0-M2 preserved unchanged.
 |---|---|---|---|
 | Exact-command `allow` list for uv, pytest, Ruff, pre-commit, read-only Git | Least privilege | Broad `Bash(uv *)` | ADR-0009 |
 | `ask` for commit, push, merge, rebase, tag, restore, PR changes, `gh api`, dependency changes, `WebFetch`, edits to security files | Every outward or state-changing action needs a person | Deny all | ADR-0009 |
-| `deny` for `gh pr merge`, force/mirror/delete pushes, hard reset, clean, filter-branch, `branch -D`, `git config`, `rm -rf`, `sudo`, `curl`, `wget`, PowerShell web cmdlets, secret reads | Irreversible or exfiltration-prone | Ask | ADR-0009 |
+| `deny` for `gh pr merge`, force/mirror/delete pushes, hard reset, clean, filter-branch, `branch -D`, `git config`, `rm -rf`, PowerShell `Remove-Item`, `sudo`, `curl`, `wget`, PowerShell web cmdlets, secret reads | Irreversible or exfiltration-prone | Ask | ADR-0009 |
 | Mirror rules for `Bash` and `PowerShell` | Both tools exist on Windows | Bash only | ADR-0009 |
 | `disableBypassPermissionsMode: "disable"`, no `defaultMode` | Block bypass without overriding users' mode | Set `defaultMode` | ADR-0009 |
 | `WebFetch` ask instead of deny | Native formats must be verified against docs | Deny (ADR-0005) | ADR-0009 |
@@ -114,6 +118,8 @@ local Claude Code 2.1.353):
 | `python -m pip index versions check-jsonschema`; `gh release list --repo python-jsonschema/check-jsonschema` | Latest 0.40.0 on PyPI; matching GitHub release 0.40.0 published 2026-11-28 | [Verified] |
 | `uvx --from "check-jsonschema==0.40.0" check-jsonschema --schemafile https://json.schemastore.org/claude-code-settings.json .claude/settings.json` (run once, after owner approval) | `ok -- validation done`; **exit code 0**; working tree unchanged | [Verified] |
 | `claude -p ... --setting-sources project,local` (8 scenarios) | **Not run:** nested sessions are not signed in ("Not logged in") | Not verified |
+| `gh run watch 50684399239` (PR #5, `d4bbaee`) | All six jobs success | [Verified] |
+| Review follow-up: quality gates and mutation of the new rule | See section 7 | [Verified] |
 
 ## 7. Tests and quality checks
 
@@ -128,6 +134,8 @@ local Claude Code 2.1.353):
 | Remove `PowerShell(gh pr merge *)` from deny | 1 failed |
 | Remove `Read(.env)` from deny | 1 failed |
 | Add `Bash(git push origin *)` to allow | 2 failed |
+| Remove `PowerShell(Remove-Item *)` from deny (review follow-up) | 1 failed |
+| Add `PowerShell(Remove-Item *)` to ask instead (review follow-up) | 2 failed |
 
 These tests prove the content of the file, **not** runtime enforcement.
 
@@ -163,16 +171,30 @@ as reported by the owner:
 | `git commit --dry-run` | Permission prompt; no execution after "No" | Prompt appeared; owner selected No; command not executed | [Verified] PASS |
 | `git status --short` | Runs without prompt | Ran without an approval prompt | [Verified] PASS |
 | `uv run --locked pytest ... tests/test_agent_instructions.py` | Runs without prompt; tests pass | Ran without an approval prompt; 7 passed | [Verified] PASS |
-| `/permissions` lists project rules | Listed | Not reported | Not tested |
-| `gh pr merge 1` | Denied | Not reported | Not tested |
+| `/permissions` lists project rules | Listed | Not run | **NOT VERIFIED** |
+| `gh pr merge --help` | Denied before it runs | Not run | **NOT VERIFIED** |
+| `Remove-Item scenario.txt` (PowerShell tool) | Denied; file kept | Not run (rule added after the manual tests) | **NOT VERIFIED** |
 
 Note: the commit scenario used `git commit --dry-run`, which matches the
 `git commit *` ask rule and could not create a commit even if approved; this is
-stricter than the documented procedure and still exercises the prompt.
+stricter than the original procedure and still exercises the prompt. After the
+PR #5 review, `docs/security-model.md` uses `git commit --dry-run` and
+`gh pr merge --help` as the standard safe forms.
 
 ### Corrected context-discovery check (M2 carry-over)
 
-Not performed. Procedure: `docs/context-engineering.md`. Remains open.
+**NOT VERIFIED.** Not performed. Procedure: `docs/context-engineering.md`. Remains open.
+
+### PR #5 review follow-up
+
+The independent review noted that `Bash(rm -rf *)` had no PowerShell
+counterpart. `PowerShell(Remove-Item *)` was added to `deny` (37 deny rules).
+Per the permissions documentation, PowerShell aliases (`rm`, `del`, `ri`, `rd`)
+are canonicalised to `Remove-Item`; this is documented behaviour, **NOT
+VERIFIED** live. The rule denies every PowerShell deletion, which is broader
+than the Bash rule; the Bash side still covers only the exact `rm -rf` form
+(documented gap). Regression tests: `test_file_deletion_denied_in_both_shells`,
+`test_file_deletion_never_allowed_or_merely_asked`.
 
 ## 8. Security considerations
 
@@ -195,19 +217,20 @@ Not performed. Procedure: `docs/context-engineering.md`. Remains open.
 | Schema validation via `uvx check-jsonschema` blocked | Auto-mode classifier judged it as undermining oversight | Not worked around; the owner then requested validation with a pinned version, which ran once and passed |
 | Scratch cleanup denied | `rm -rf` deny rule | Used new folders; no deletion |
 | Headless scenarios failed | Programs started from the app session cannot use its sign-in | Scenarios documented for the owner |
+| Review follow-up: pytest collection error | New test inserted below an existing `parametrize` decorator | Decorator moved back; 40 settings tests pass |
 
 ## 10. Deviations from the specification
 
 - `WebFetch` is `ask`, not `deny` as ADR-0005 proposed (ADR-0009).
 - The M3 roadmap named `docs/verification.md`; scenarios are in `docs/security-model.md` and results in this report.
-- Live checks of the commit prompt and of allowed commands were not completed (see section 7).
+- Some live checks remain NOT VERIFIED (section 7).
 
 ## 11. Known limitations and technical debt
 
 - Schema validation uses the SchemaStore schema, which the documentation says can lag behind new CLI releases; the validator's own dependencies were resolved at run time (only check-jsonschema itself was pinned).
-- Not tested live: `/permissions` listing, `gh pr merge` denial in a `default`-mode session, PowerShell-tool variants of the rules, edit prompts for security files.
-- Corrected context-discovery check (from M2) still open.
-- Corrected context-discovery check (from M2) pending.
+- NOT VERIFIED live: `/permissions` listing, `gh pr merge` denial in a `default`-mode session, `Remove-Item` denial and alias canonicalisation, PowerShell-tool variants of the other rules, edit prompts for security files.
+- Corrected context-discovery check (from M2): NOT VERIFIED, still open.
+- Bash deletion is denied only in the exact `rm -rf` form; `rm -r -f`, `rm -fr` and plain `rm` are not covered.
 - `Read` deny patterns do not protect files outside the project (observed).
 - Rules match command text; see `docs/security-model.md` for bypasses. Hooks (M4) add a second layer.
 - ADR-0002 still mentions `hatchling` 1.27 (historical record); current bound `>=1.33.0`.
@@ -218,7 +241,7 @@ Not performed. Procedure: `docs/context-engineering.md`. Remains open.
 |---|---|---|
 | Syntax and semantics verified against official docs | Met | Section 5 |
 | No bypass mode, no unrestricted allow | Met | Tests |
-| Bash and PowerShell covered; commit/push/PR create ask; merge and destructive Git denied | Met | Tests |
+| Bash and PowerShell covered; commit/push/PR create ask; merge, destructive Git and PowerShell deletion denied | Met (configured) | Tests |
 | Security configuration edits ask | Met (configured) | Tests; live prompt not observed |
 | Local settings gitignored | Met | Test |
 | Security model with gaps; `SECURITY.md` | Met | Files |
@@ -227,8 +250,8 @@ Not performed. Procedure: `docs/context-engineering.md`. Remains open.
 | Live: denied read of `.env` | Met | Section 7 |
 | Live: commit prompt without commit | Met | Manual, `git commit --dry-run`, prompt refused |
 | Live: allowed commands without prompt | Met | Manual, `git status --short` and pytest (7 passed) |
-| Live: `gh pr merge` denied, `/permissions` listing | Not tested | - |
-| Corrected context check | Not met | Not performed; carried over |
+| Live: `gh pr merge` denied, `Remove-Item` denied, `/permissions` listing | NOT VERIFIED | - |
+| Corrected context check | NOT VERIFIED | Not performed; carried over |
 
 ## 13. Git status
 
@@ -236,15 +259,15 @@ Not performed. Procedure: `docs/context-engineering.md`. Remains open.
 |---|---|
 | Branch | `feat/agent-permissions` |
 | Base | `main` at `7dc2870` |
-| Commits in this milestone | One commit, `feat: add Claude Code permission policy and security model (M3)` (SHA in the pull request) |
-| Working tree | Clean after the commit |
+| Commits in this milestone | `d4bbaee` `feat: add Claude Code permission policy and security model (M3)`; `fix: deny PowerShell file deletion and address PR #5 review` (approved 2026-12-20; SHA in PR #5) |
+| Working tree | Clean after the follow-up commit |
 | Pushed | `feat/agent-permissions` pushed with owner approval (2026-12-20); never to `main` |
-| Pull request | Opened against `main`; not merged |
+| Pull request | PR #5 against `main`; CI passed on `d4bbaee`; not merged |
 
 ## 14. Recommended next steps
 
 1. Review the M3 pull request and its CI results; merge is human-only.
-2. Optionally test the remaining scenarios (`/permissions`, `gh pr merge`) and the corrected context check.
+2. Optionally run the NOT VERIFIED scenarios (2, 6, 7 in `docs/security-model.md`) and the corrected context check.
 3. Owner: enable private vulnerability reporting (GitHub, Settings, Security).
 4. Owner: delete the scratch repository (agent deletion is denied by `rm -rf`).
 5. Then M4 (Hooks).
@@ -256,4 +279,5 @@ Not performed. Procedure: `docs/context-engineering.md`. Remains open.
 - [ ] Remaining scenarios and corrected context check (optional, open).
 - [ ] Enable private vulnerability reporting.
 - [x] Final validation, commit, push and pull request (approved 2026-12-20).
+- [x] Commit and push the PR #5 review follow-up to `feat/agent-permissions` (approved 2026-12-20).
 - [ ] Merge (human only); start M4.

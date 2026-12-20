@@ -108,6 +108,7 @@
       "PowerShell(git filter-branch *)",
       "PowerShell(git branch -D *)",
       "PowerShell(git config *)",
+      "PowerShell(Remove-Item *)",
       "PowerShell(Invoke-WebRequest *)",
       "PowerShell(Invoke-RestMethod *)"
     ]

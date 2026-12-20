@@ -27,7 +27,8 @@ confirmation because no technical control required a prompt.
   `docs/security-model.md`).
 - **deny**: `gh pr merge`, force and mirror pushes, branch deletion pushes, hard
   reset, `git clean`, `git filter-branch`, forced branch deletion, `git config`,
-  `rm -rf`, `sudo`, `curl`, `wget`, `Invoke-WebRequest`, `Invoke-RestMethod`,
+  `rm -rf`, `Remove-Item` (every PowerShell deletion), `sudo`, `curl`, `wget`,
+  `Invoke-WebRequest`, `Invoke-RestMethod`,
   and reads of `.env*`, key files, `secrets/`, `~/.ssh`, `~/.aws`, `~/.config/gh`.
 - Merging pull requests is human-only (`AGENTS.md`), backed by the deny rule.
 - `tests/test_claude_settings.py` enforces structure and required rules.
@@ -50,6 +51,11 @@ cmdlets remain denied.
   fragile; the `git push *` ask rule covers all pushes, and branch protection
   blocks force pushes on `main` server-side.
 - **Sandbox settings**: not available on native Windows, the primary platform.
+- **`ask` instead of `deny` for `Remove-Item`**: added after the PR #5 review, which
+  noted that the PowerShell side had no counterpart to `Bash(rm -rf *)`. Deny is
+  broader than the Bash rule (it also blocks single-file deletion), which is
+  accepted: deleting files is rare in this workflow and the human can do it.
+  `Bash(rm -rf *)` stays an exact-form rule; other `rm` forms are a documented gap.
 
 ## Consequences
 
