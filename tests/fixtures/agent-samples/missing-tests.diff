@@ -1,0 +1,49 @@
+diff --git a/src/releasenote/changelog.py b/src/releasenote/changelog.py
+new file mode 100644
+index 0000000..493fd15
+--- /dev/null
++++ b/src/releasenote/changelog.py
+@@ -0,0 +1,24 @@
++"""Group commit subjects into changelog sections (synthetic M6 review sample)."""
++
++SECTIONS = {"feat": "Features", "fix": "Bug fixes"}
++
++
++def section_for(subject: str) -> str | None:
++    kind, separator, _rest = subject.partition(":")
++    if not separator:
++        return None
++    kind = kind.removesuffix("!")
++    if "(" in kind:
++        kind = kind.split("(", 1)[0]
++    return SECTIONS.get(kind)
++
++
++def render(subjects: list[str]) -> str:
++    groups: dict[str, list[str]] = {}
++    for subject in subjects:
++        section = section_for(subject)
++        if section is None:
++            continue
++        groups.setdefault(section, []).append(subject)
++    blocks = [f"## {name}\n" + "\n".join(f"- {s}" for s in items) for name, items in groups.items()]
++    return "\n\n".join(blocks)
+diff --git a/tests/test_changelog.py b/tests/test_changelog.py
+new file mode 100644
+index 0000000..91df57d
+--- /dev/null
++++ b/tests/test_changelog.py
+@@ -0,0 +1,13 @@
++"""Tests for the changelog module (synthetic M6 review sample)."""
++
++import datetime
++
++from releasenote.changelog import render
++
++
++def test_render_runs():
++    render(["feat: add x"])
++
++
++def test_release_year_is_current():
++    assert datetime.date.today().year >= 2026

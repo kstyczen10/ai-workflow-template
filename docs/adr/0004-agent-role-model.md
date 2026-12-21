@@ -42,3 +42,7 @@ Rules:
   review of the diff.
 - [VERIFY] before M6: subagent file location and frontmatter fields
   (`name`, `description`, `tools`, `model`) in official documentation.
+
+*Note (M6, 2026-12-21): amended by [ADR-0012](0012-read-only-reviewer-subagents.md).
+All three subagents are read-only; `qa-engineer` proposes tests as text instead of
+writing them. The frontmatter was verified in M6.*

@@ -66,9 +66,12 @@ See [ADR-0004](adr/0004-agent-role-model.md). Summary:
 |---|---|
 | Architect | Main session in plan mode + `write-spec` / `write-adr` skills |
 | Developer | Main session |
-| QA Engineer | Subagent `qa-engineer` (writes tests only, by convention) |
+| QA Engineer | Subagent `qa-engineer` (read-only; proposes tests as text, [ADR-0012](adr/0012-read-only-reviewer-subagents.md)) |
 | Security Reviewer | Subagent `security-reviewer` (read-only tools) |
 | Code Reviewer | Subagent `code-reviewer` (read-only tools) |
+
+The three subagents have only Read, Grep and Glob and review a scoped packet
+built by `.claude/review/build_packet.py`; see [agents.md](agents.md).
 
 AI reviews are recommendations, never blocking gates. Agents never call other
 agents; the human or the main session decides when a reviewer runs.

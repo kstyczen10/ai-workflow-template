@@ -164,6 +164,17 @@ are partly covered by the guard hooks above, which are themselves best effort:
     paths (in the M5 live check on Windows, `mv` still required approval). `rm` and
     `rmdir` prompt because of the M5 ask rules (verified live). Overwrites by
     auto-approved commands are recoverable only for files tracked by Git.
+15. **Reviewer subagents (M6).** The three agents in `.claude/agents/` have only
+    Read, Grep and Glob (`disallowedTools` also removes shells, writers, `Agent`,
+    web and `mcp__*` tools; enforced by `tests/framework/test_agents.py`). This
+    limits which tools the model can call; it is not an OS sandbox. They inherit
+    the session's permission rules and settings hooks. "Read only the review
+    packet" and "explicit invocation only" are prompt rules, not technical
+    restrictions: Read, Grep and Glob can reach any path the session can read,
+    and only known secret paths are blocked (M3 deny rules, `protect_paths`, which
+    does not cover Glob or a Grep without a path or glob). Managed settings or
+    the `--agents` flag can replace a project agent of the same name. Live results
+    are in `docs/reports/M6-subagents.md`.
 
 ## Verifying the policy
 

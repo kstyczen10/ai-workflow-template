@@ -25,7 +25,7 @@ In addition to its own acceptance criteria, every milestone must:
 | M3 Permissions | Done (PR #5 merged); some live scenarios NOT VERIFIED (see M3 report) |
 | M4 Hooks | Done (PR #6 merged; CI on `main` passed) |
 | M5 Spec-Driven workflow and skills | Done (PR #7 merged; CI on `main` passed) |
-| M6 Subagents | Planning (plan awaiting approval) |
+| M6 Subagents | In review (pull request open) |
 | M7 Demo application `releasenote` | Planned |
 | M8 Docker | Planned |
 | M9 Optional MCP and adoption guide | Planned |
@@ -160,10 +160,10 @@ Scope: `.claude/agents/{code-reviewer,security-reviewer,qa-engineer}.md`, `docs/
 
 Acceptance criteria:
 
-- [ ] Subagent file format and frontmatter verified against official documentation.
-- [ ] Reviewers are restricted to read-only tools.
-- [ ] Each subagent is invoked on a sample diff; its report is recorded.
-- [ ] `docs/agents.md` documents purpose, inputs, outputs and boundaries of each agent.
+- [x] Subagent file format and frontmatter verified against official documentation.
+- [x] Reviewers are restricted to read-only tools.
+- [x] Each subagent is invoked on a sample diff; its report is recorded.
+- [x] `docs/agents.md` documents purpose, inputs, outputs and boundaries of each agent.
 
 ## M7 Demo application `releasenote`
 

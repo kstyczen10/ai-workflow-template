@@ -13,7 +13,7 @@ Spec layout and status rules: [specs/README.md](../specs/README.md).
 | 3 | Write the plan; record decisions | `/write-spec <name> plan`; `/write-adr <title>` | `plan`, then leave plan mode to write | **H2: approve the plan and accept the ADRs** |
 | 4 | Break the plan into tasks | `/write-spec <name> tasks` | `acceptEdits` | part of H2 |
 | 5 | Create a branch and implement task by task; tick tasks; gates after each task | main session | `acceptEdits` | M3 ask rules prompt for agent configuration, dependencies, `rm`, commit, push |
-| 6 | Review against the acceptance criteria | main session (M6 adds reviewer subagents) | `acceptEdits` | — |
+| 6 | Review against the acceptance criteria | build the review packet, then ask `code-reviewer`, `security-reviewer`, `qa-engineer` explicitly ([agents.md](agents.md)); main session decides on findings | `acceptEdits` | approve sensitive paths for the packet (`--approve`) |
 | 7 | Prepare the pull request | `/prepare-pr` -> `build/pr/PR_BODY.md` | `acceptEdits` | **H3: approve commit, push and pull request** |
 | 8 | CI, independent review, fixes | GitHub Actions, reviewer | — | **H4: review and merge (human only)** |
 | 9 | Milestone report (milestones only) | `docs/reports/`, `LATEST.md`, roadmap | `acceptEdits` | part of H3 and H4 |
