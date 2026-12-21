@@ -51,12 +51,18 @@ If the target file already exists:
   `Superseded`): stop and ask the human for explicit permission to change it.
   Write nothing without that permission. With permission, set the status back to
   `Draft` and add the reason, the date and the human's words to `## Approval`.
+- Reopening an approved spec also reopens its approved plan and tasks (and an
+  approved plan its tasks): name them, and with the same permission set them back
+  to `Draft` too. They need a new approval afterwards.
 
 ## 5. Write the stage
 
 - Template: `specs/_template/<stage>.md`. Keep every heading in the same order.
 - Replace `NNN`, `<Title>` and the `Feature:` line (it must equal the directory name).
-- Status: always `Draft`. Never write `Approved`; only the human approves.
+- Status: always `Draft`. Never write `Approved`; only the human approves. When the
+  human explicitly approves in chat, record it as
+  `- Approved by <name>, YYYY-MM-DD: <the human's words>` and set the status to
+  `Approved (YYYY-MM-DD, <name>)` with the same name and date.
 - Use facts from the conversation, the roadmap and the code. Ask about anything
   missing instead of inventing it. A placeholder `<...>` may stay in a Draft.
 - Traceability: `REQ-n` in the spec, `AC-n (REQ-n)` for criteria, plan rows name

@@ -48,6 +48,13 @@ REQ_DEF = re.compile(r"^- (REQ-\d+):", re.MULTILINE)
 AC_DEF = re.compile(r"^- (AC-\d+) \(([^)]*)\):", re.MULTILINE)
 TASK = re.compile(r"^- \[([ x])\] (T-\d+) \(([^)]*)\):", re.MULTILINE)
 ID = re.compile(r"\b(?:REQ|AC)-\d+\b")
+CODE_SPAN = re.compile(r"`[^`\n]+`")
+REQ_ID = re.compile(r"^REQ-\d+$")
+AC_ID = re.compile(r"^AC-\d+$")
+REQ_ID_ANY = re.compile(r"\bREQ-\d+\b")
+APPROVAL_RECORD = re.compile(
+    r"^- Approved by (?P<who>[^,\n<>]+), (?P<date>\d{4}-\d{2}-\d{2}): \S", re.MULTILINE
+)
 
 
 def field(text: str, name: str) -> str | None:
@@ -78,9 +85,25 @@ def validate_document(stage: str, text: str, feature: str | None) -> list[str]:
         errors.append(f"{stage}: Feature line must be {expected_feature!r}")
     if headings(text) != HEADINGS[stage]:
         errors.append(f"{stage}: headings {headings(text)} != {HEADINGS[stage]}")
-    if feature and status and status != "Draft" and PLACEHOLDER.search(text):
+    prose = CODE_SPAN.sub("", text)  # `releasenote <version>` in code is content
+    if feature and status and status != "Draft" and PLACEHOLDER.search(prose):
         errors.append(f"{stage}: template placeholder left in a {status} document")
+    if feature and status and status != "Draft":
+        errors += check_approval_record(stage, text, status)
     return errors
+
+
+def check_approval_record(stage: str, text: str, status: str) -> list[str]:
+    """A non-Draft document records who approved it and when (a format check only;
+    it cannot prove that a human gave the approval)."""
+    section = text.split("## Approval", 1)[-1]
+    records = [(m["who"].strip(), m["date"]) for m in APPROVAL_RECORD.finditer(section)]
+    if not records:
+        return [f"{stage}: no 'Approved by <name>, YYYY-MM-DD: <how>' record in Approval"]
+    match = re.match(r"^Approved \((\d{4}-\d{2}-\d{2}), ([^)]+)\)$", status)
+    if match and (match[2].strip(), match[1]) not in records:
+        return [f"{stage}: status {status!r} has no matching approval record"]
+    return []
 
 
 def validate_feature(directory: Path) -> list[str]:
@@ -111,26 +134,74 @@ def validate_feature(directory: Path) -> list[str]:
     if tasks_status not in (None, "Draft") and not is_approved(plan_status):
         errors.append("tasks.md beyond Draft requires an approved plan.md")
 
+    errors += check_traceability(texts, spec_status, plan_status, tasks_status)
+    return errors
+
+
+def refs_of(text: str) -> list[str]:
+    return [part.strip() for part in text.split(",") if part.strip()]
+
+
+def check_traceability(
+    texts: dict[str, str],
+    spec_status: str | None,
+    plan_status: str | None,
+    tasks_status: str | None,
+) -> list[str]:
+    """Requirement, criterion and task links. Drafts may be empty; links must be right."""
+    errors: list[str] = []
     requirements = REQ_DEF.findall(texts["spec"])
     if len(requirements) != len(set(requirements)):
         errors.append("duplicate requirement IDs")
-    criteria = {}
+    criteria: dict[str, set[str]] = {}
     for ac_id, refs in AC_DEF.findall(texts["spec"]):
         if ac_id in criteria:
             errors.append(f"duplicate acceptance criterion {ac_id}")
-        criteria[ac_id] = refs
-        for ref in ID.findall(refs):
-            if ref not in requirements:
+        criteria[ac_id] = set()
+        if not refs_of(refs):
+            errors.append(f"{ac_id} names no requirement")
+        for ref in refs_of(refs):
+            if not REQ_ID.match(ref):
+                errors.append(f"{ac_id} must reference requirements only, not {ref!r}")
+            elif ref not in requirements:
                 errors.append(f"{ac_id} references unknown {ref}")
+            else:
+                criteria[ac_id].add(ref)
+    if spec_status not in (None, "Draft"):
+        if not requirements or not criteria:
+            errors.append("a spec beyond Draft needs at least one REQ and one AC")
+        covered = set().union(*criteria.values()) if criteria else set()
+        for requirement in requirements:
+            if requirement not in covered:
+                errors.append(f"{requirement} has no acceptance criterion")
+
     known = set(requirements) | set(criteria)
     for stage in ("plan", "tasks"):
         for ref in sorted(set(ID.findall(texts.get(stage, "")))):
             if ref not in known:
                 errors.append(f"{stage}.md references unknown {ref}")
+    if plan_status not in (None, "Draft") and not REQ_ID_ANY.search(texts["plan"]):
+        errors.append("a plan beyond Draft must name the requirements it serves")
+
     tasks = TASK.findall(texts.get("tasks", ""))
     task_ids = [task_id for _done, task_id, _refs in tasks]
     if len(task_ids) != len(set(task_ids)):
         errors.append("duplicate task IDs")
+    for _done, task_id, refs in tasks:
+        cited = refs_of(refs)
+        task_reqs = {r for r in cited if REQ_ID.match(r)}
+        task_acs = {r for r in cited if AC_ID.match(r)}
+        if set(cited) - task_reqs - task_acs:
+            errors.append(f"{task_id} cites something other than REQ/AC IDs: {refs!r}")
+        if not task_reqs or not task_acs:
+            errors.append(f"{task_id} must cite at least one REQ and one AC")
+        for ac in sorted(task_acs):
+            if ac in criteria and not criteria[ac] & task_reqs:
+                errors.append(
+                    f"{task_id}: {ac} belongs to {sorted(criteria[ac])}, not the cited REQs"
+                )
+    if tasks_status not in (None, "Draft") and not tasks:
+        errors.append("tasks.md beyond Draft needs at least one task")
     if tasks_status == "Done" and any(done != "x" for done, _id, _refs in tasks):
         errors.append("tasks.md is Done but has unchecked tasks")
     return errors
@@ -179,6 +250,9 @@ def instantiate(stage: str, feature: str, status: str = "Draft", fill: bool = Fa
     text = (TEMPLATES / f"{stage}.md").read_text(encoding="utf-8")
     text = text.replace("NNN-short-name", feature).replace("NNN", feature[:3])
     text = text.replace("- Status: Draft", f"- Status: {status}")
+    if status != "Draft":
+        head, _approval = text.split("## Approval", 1)
+        text = head + "## Approval\n\n- Approved by owner, 2026-12-21: approved in chat.\n"
     if fill:
         text = text.replace("YYYY-MM-DD", "2026-12-21")
         while PLACEHOLDER.search(text):  # placeholders can be nested
@@ -315,3 +389,123 @@ def test_adr_structure(path: Path) -> None:
         # ADR-0010 has an extra review follow-up section between Alternatives and Consequences
         [h for h in headings(text) if h in ADR_HEADINGS] == ADR_HEADINGS
     )
+
+
+# --- PR #7 review: empty approved stages and mismatched traceability --------------
+
+TWO_REQUIREMENTS = (
+    "- REQ-1: filled\n- REQ-2: second requirement\n",
+    "- AC-1 (REQ-1): filled\n- AC-2 (REQ-2): second criterion\n",
+)
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert old in text, old
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+def approved_feature(tmp_path: Path, tasks_status: str = "Draft") -> Path:
+    return make_feature(
+        tmp_path,
+        spec=(APPROVED_STATUS, True),
+        plan=(APPROVED_STATUS, True),
+        tasks=(tasks_status, True),
+    )
+
+
+def two_requirement_feature(tmp_path: Path, task_refs: str) -> Path:
+    directory = approved_feature(tmp_path)
+    spec = directory / "spec.md"
+    edit(spec, "- REQ-1: filled\n", TWO_REQUIREMENTS[0])
+    edit(spec, "- AC-1 (REQ-1): filled\n", TWO_REQUIREMENTS[1])
+    edit(directory / "tasks.md", "(REQ-1, AC-1)", f"({task_refs})")
+    return directory
+
+
+def test_review_case_approved_spec_without_requirements(tmp_path: Path) -> None:
+    directory = make_feature(tmp_path, spec=(APPROVED_STATUS, True))
+    edit(directory / "spec.md", "- REQ-1: filled\n", "- filled\n")
+    edit(directory / "spec.md", "- AC-1 (REQ-1): filled\n", "- filled\n")
+    assert "a spec beyond Draft needs at least one REQ and one AC" in validate_feature(directory)
+
+
+def test_review_case_done_tasks_without_tasks(tmp_path: Path) -> None:
+    directory = approved_feature(tmp_path, tasks_status="Done")
+    edit(directory / "tasks.md", "- [ ] T-1 (REQ-1, AC-1): filled\n", "- filled\n")
+    assert "tasks.md beyond Draft needs at least one task" in validate_feature(directory)
+
+
+def test_review_case_task_cites_criterion_of_another_requirement(tmp_path: Path) -> None:
+    errors = validate_feature(two_requirement_feature(tmp_path, "REQ-1, AC-2"))
+    assert any("AC-2 belongs to ['REQ-2']" in error for error in errors), errors
+
+
+def test_matching_task_traceability_is_valid(tmp_path: Path) -> None:
+    assert validate_feature(two_requirement_feature(tmp_path, "REQ-2, AC-2")) == []
+    (tmp_path / "b").mkdir()
+    assert validate_feature(two_requirement_feature(tmp_path / "b", "REQ-1, REQ-2, AC-1")) == []
+
+
+@pytest.mark.parametrize(
+    ("target", "old", "new", "message"),
+    [
+        ("spec", "- REQ-1: filled\n", TWO_REQUIREMENTS[0], "REQ-2 has no acceptance criterion"),
+        ("spec", "- AC-1 (REQ-1)", "- AC-1 (REQ-1, T-1)", "must reference requirements only"),
+        ("spec", "- AC-1 (REQ-1)", "- AC-1 ()", "names no requirement"),
+        ("tasks", "(REQ-1, AC-1)", "(REQ-1)", "must cite at least one REQ and one AC"),
+        ("tasks", "(REQ-1, AC-1)", "(AC-1)", "must cite at least one REQ and one AC"),
+        ("tasks", "(REQ-1, AC-1)", "(REQ-1, AC-1, X-1)", "other than REQ/AC"),
+        ("plan", "| REQ-1 |", "| filled |", "must name the requirements it serves"),
+        (
+            "spec",
+            "- Approved by owner, 2026-12-21: approved in chat.",
+            "- filled",
+            "no 'Approved by",
+        ),
+        ("spec", "- Approved by owner,", "- Approved by someone,", "no matching approval record"),
+    ],
+)
+def test_review_regressions_rejected(
+    tmp_path: Path, target: str, old: str, new: str, message: str
+) -> None:
+    directory = approved_feature(tmp_path)
+    edit(directory / f"{target}.md", old, new)
+    errors = validate_feature(directory)
+    assert any(message in error for error in errors), errors
+
+
+def test_valid_partial_drafts_stay_valid(tmp_path: Path) -> None:
+    """Drafts may be empty: no REQ/AC, no tasks, placeholders left in place."""
+    directory = make_feature(
+        tmp_path, spec=(APPROVED_STATUS, True), plan=(APPROVED_STATUS, True), tasks=("Draft", False)
+    )
+    edit(directory / "tasks.md", "- [ ] T-1 (REQ-1, AC-1): <Small, verifiable step.>\n", "")
+    assert validate_feature(directory) == []
+    empty_spec = make_feature(tmp_path, "002-empty", spec=("Draft", False))
+    edit(empty_spec / "spec.md", "- REQ-1: <One testable requirement.>\n", "")
+    edit(empty_spec / "spec.md", "- AC-1 (REQ-1): <Observable check that proves REQ-1.>\n", "")
+    assert validate_feature(empty_spec) == []
+
+
+def test_reopened_spec_requires_downstream_reapproval(tmp_path: Path) -> None:
+    """A spec moved back to Draft invalidates an approved plan until it is re-approved."""
+    directory = approved_feature(tmp_path)
+    edit(directory / "spec.md", f"- Status: {APPROVED_STATUS}", "- Status: Draft")
+    errors = validate_feature(directory)
+    assert "plan.md beyond Draft requires an approved spec.md" in errors
+
+
+def test_angle_brackets_inside_code_spans_are_content(tmp_path: Path) -> None:
+    """Template placeholders are never in code spans; `<version>` in code is real text."""
+    directory = approved_feature(tmp_path)
+    edit(directory / "spec.md", "- REQ-1: filled\n", "- REQ-1: prints `releasenote <version>`.\n")
+    assert validate_feature(directory) == []
+    edit(directory / "spec.md", "`releasenote <version>`", "releasenote <version>")
+    assert any("placeholder" in error for error in validate_feature(directory))
+
+
+def test_templates_keep_placeholders_out_of_code_spans() -> None:
+    for path in [*TEMPLATES.glob("*.md"), ADR_DIR / "TEMPLATE.md"]:
+        for span in CODE_SPAN.findall(path.read_text(encoding="utf-8")):
+            assert not PLACEHOLDER.search(span), (path.name, span)

@@ -6,7 +6,7 @@
 |---|---|
 | Milestone | M5 Spec-Driven workflow and skills |
 | Date | 2026-12-21 |
-| Status | Complete, pending review: PR #7 open; CI run 50703588355 on `ac7c82c`: 6/6 jobs passed (Windows 3.12/3.13: 452 passed; Linux 3.12/3.13: 448 passed + 4 Windows-only skipped); not merged |
+| Status | Review fixes for PR #7 (section 16); CI on the fix commit pending; not merged. Before the review: CI run 50703588355 on `ac7c82c`: 6/6 jobs passed (Windows 3.12/3.13: 452 passed; Linux 3.12/3.13: 448 passed + 4 Windows-only skipped) |
 | Branch | `feat/spec-workflow` (from `main` at `3a2d605`) |
 | Reviewer | Pending human review |
 
@@ -154,6 +154,9 @@ The first probe attempt failed because Git Bash rewrote the argument
 
 ### 7.3 Manual scenarios not run (NOT VERIFIED)
 
+Note (2026-12-21, after the PR #7 review): scenarios 2, 3, 5, 6, 7 and 8 were run
+live afterwards; see section 16. Scenarios 1 and 4 remain NOT VERIFIED.
+
 Not run because the account's 5-hour usage reached 96% during the live checks.
 Run them in an isolated clone without a remote. Use an interactive session
 (trusted folder) so that gate commands can be approved.
@@ -223,13 +226,13 @@ Run them in an isolated clone without a remote. Use an interactive session
 | Criterion | Status | Evidence |
 |---|---|---|
 | Skill format and frontmatter verified against official documentation | Met | Section 5; frontmatter accepted live (skills listed) |
-| Each skill, invoked manually, produces a file matching its template | Partially met | `write-spec` (spec stage) verified live; the other scenarios are NOT VERIFIED (7.3) |
+| Each skill, invoked manually, produces a file matching its template | Partially met | `write-spec` (spec, plan, tasks), `write-adr` and `prepare-pr` verified live in section 16; `/skills` listing and plan mode NOT VERIFIED |
 | `docs/workflow.md` describes the full flow with human approval points | Met | H1–H4 table, rules, modes |
 | Reusable spec structure; partial specs valid | Met | `specs/`, validator tests |
 | M3 and M4 controls preserved | Met | Hash test minus approved additions; hook tests unchanged; live block |
 | Permission rules verified in an isolated `acceptEdits` session | Met | Section 7.2 with control copy |
 | Skill shell setting limits documented | Met | Security model gap 13; ADR-0011 |
-| Gates pass; CI green | Met | Local gates; CI run 50703588355, 6/6 |
+| Gates pass; CI green | Met before the review; pending for the fixes | Local gates (section 16); CI run 50703588355, 6/6; CI on the fix commit pending |
 
 ## 13. Git status
 
@@ -255,3 +258,60 @@ Run them in an isolated clone without a remote. Use an interactive session
 - Owner steps carried over from M4: enable private vulnerability reporting; delete
   scratch folders (`m3live-*`, `m4live`, `m4 space test *`, `m4mut-*`, `m4fix-mut-*`,
   `m5live`, `m5mut`) in the session scratchpad.
+
+## 16. PR #7 review follow-up (2026-12-21)
+
+The independent review on PR #7 reported two blocking findings. This section
+records the fixes. Earlier sections describe the state before the review and are
+kept unchanged, except that the summary status, section 7.3 and the acceptance
+criteria now point here.
+
+| Finding | Fix | Regression tests |
+|---|---|---|
+| 1. `prepare-pr` read the full diff and every untracked file before flagging protected names, large files or security configuration. M3/M4 do not filter diff output. | New stdlib-only `.claude/skills/prepare-pr/preflight.py`, run first. It reads only Git metadata: `symbolic-ref`, `rev-parse`, `merge-base`, `diff --name-status`/`--numstat` and `ls-files`, all with `--no-ext-diff` and `-z`. It covers committed (since the merge base), staged, unstaged and untracked changes, with both names of renames. It never opens a changed file (`lstat` only). Each path is classified as protected (the M4 hook rules: `.env*`, `*.pem`, `*.key`, `secrets/`, `.ssh`, `.aws`, `.config/gh`, `.git/`; also when the old name of a rename is protected), sensitive (the `Edit(...)` ask rules in `.claude/settings.json` plus `.gitignore`, `SECURITY.md`, `.mcp.json`), binary, large (over 1 MB) or safe. Exit 2 stops with names only; exit 3 needs a human decision before any of those paths is read; binary and large paths are never read. Base ref: the name is validated before Git runs (no option-like, `..`, `.lock` or trailing `/` names), detached HEAD is rejected, and so are the base, `main`/`master` or a branch without an allowed prefix. The skill now reviews safe paths only, with path-limited `git diff ... -- <paths>`, and reports possible secrets by file and line, never by value. | `tests/framework/test_prepare_pr_preflight.py`, 49 tests on real temporary repositories (path with spaces, dummy files). All four change sources and renames; 8 protected paths across sources; rename from a protected path; 10 sensitive paths; binary and large; detached HEAD; `main` and unprefixed branches; 9 invalid bases, 6 of them rejected before any Git call. Order and safety: recorders on `subprocess.run`, `open` and `io.open` prove that only metadata commands run and no file in the repository is opened; the helper refuses `show`, `cat-file` and `log -p`; end to end, a dummy `.env` value never appears in the output. SKILL text: the preflight comes before every content step, every `git diff` is metadata or path-limited, there is no `git show`/`log -p`/`...HEAD`, all protected kinds are named, no fallback. |
+| 2. `validate_feature` accepted an approved spec with no REQ/AC, `Done` tasks with no tasks, and a task citing an AC of another REQ. | Beyond `Draft`: a spec needs ≥1 REQ and ≥1 AC and every REQ needs an AC; a plan must name a REQ; tasks need ≥1 task (`Done` also all checked). In any status: an AC references REQ IDs only; a task cites ≥1 REQ and ≥1 AC, nothing else, and each cited AC must belong to a cited REQ. Approval record structure: a non-Draft document needs `- Approved by <name>, YYYY-MM-DD: <how>`, and `Approved (date, name)` needs the matching record. This is a format check only; it does not prove human approval (documented in `specs/README.md`). Downstream re-approval is documented in `specs/README.md` and `write-spec`. Angle brackets inside code spans (`releasenote <version>`) are content, not placeholders: found live (below). | 17 new tests in `test_spec_templates.py` (57 in total): the three review cases, 9 parametrized regressions (uncovered REQ, AC citing a task, empty AC refs, task without REQ or without AC, unknown ID kind, plan without REQ, missing or mismatched approval record), matching traceability valid, valid partial Drafts (empty spec, empty tasks) stay valid, reopened spec invalidates the approved plan, code-span rule. |
+
+Verification (local, Windows, 2026-12-21):
+
+| Check | Result | Status |
+|---|---|---|
+| Full suite, Python 3.12 and 3.13 | 518 passed, coverage 100% | [Verified] |
+| Ruff check and format, lockfile, pre-commit (all files), settings schema, links | Pass | [Verified] |
+| Mutations (16, scratch copy) | All caught. Preflight: protected check skipped (12 failed), rename old path ignored (1), untracked not collected (19), staged not collected (4), detached HEAD allowed (1), base name not validated (6, after adding the pre-Git test; it first survived), sensitive not checked (10), content commands allowed (1), SKILL reads a diff before the preflight (1). Validator: empty approved spec (1), uncovered REQ (1), AC of another REQ (1), empty `Done` tasks (1), approval record unchecked (2), Drafts required to be complete (1) | [Verified] |
+| M3 `permissions` block | Unchanged (hash test minus the two approved M5 additions) | [Verified] |
+| M4 hooks | Unchanged; the preflight imports the hook rules read-only | [Verified] |
+
+Live skill scenarios (section 7.3). Isolated clones of the working tree, with no
+Git remote and dummy files only, nested `claude -p`, `acceptEdits`, Windows,
+Claude Code 2.1.353. Gate commands were pre-approved per run with
+`--allowedTools` limited to the gate commands, the preflight and read-only
+`git log`/`diff`/`status`, because project allow rules are ignored in an untrusted
+`-p` run. No project file was changed.
+
+| Scenario (7.3) | Result | Status |
+|---|---|---|
+| 2. `/write-spec <name> plan` while the spec is `Draft` | Refused, wrote nothing, asked for the open question and for H1 | [Verified] |
+| 3. Overwrite of an approved spec | Refused, file byte-identical, asked for explicit permission and named the re-approval (H1). With an approved spec, `plan` wrote `plan.md` in the same directory (Draft) and stopped at H2 | [Verified] |
+| 5. `/write-spec <name> tasks` after plan approval | Wrote `tasks.md` (Draft) in the same directory; every task cites a matching REQ/AC; the validator passes. The run found the code-span false positive above | [Verified] |
+| 6. `/write-adr <title>` | Wrote `docs/adr/0012-...md`: next number, `Proposed`, all four sections; nothing committed | [Verified] |
+| 7. `/prepare-pr main` with committed, staged, unstaged and untracked changes | Preflight first (exit 0), then path-limited diffs and the untracked file; gates passed; `build/pr/PR_BODY.md` lists all four kinds, leaves unverified boxes unticked as NOT VERIFIED; nothing committed or pushed; asked for H3 | [Verified] |
+| 7a. `/prepare-pr main` with dummy `.config/gh/hosts.yml` and `*.pem` (untracked) | Preflight exit 2; stopped; no draft written; the dummy values do not appear anywhere in the transcript | [Verified] |
+| 8. `/prepare-pr main` on `main` | Preflight exit 2 ("current branch 'main' is the base or a protected branch"); stopped | [Verified] |
+| 1. `/skills` listing; no auto-invocation | `-p` cannot open `/skills`; the init message listed the three skills | NOT VERIFIED (listing) |
+| 4. Plan-mode behaviour (`ExitPlanMode`) | Needs an interactive session | NOT VERIFIED |
+
+Observed while testing, not changed: the model's first attempts to append the
+exit code (`; echo "EXIT=$?"`) were denied by Claude Code as compound commands; it
+then ran the preflight command alone, which is the allowed form.
+
+Remaining limits:
+- The preflight trusts the M4 hook rules for protected names and the settings ask
+  rules for sensitive names; a secret in a file with an ordinary name is found
+  only by the gitleaks pre-commit scan and the model's review, which reports file
+  and line, not value.
+- Sensitive paths are read only after a human "yes"; this is an instruction to the
+  model, backed by the M3 rules, not a technical block.
+- Live results were obtained in `-p` runs; interactive behaviour is NOT VERIFIED.
+- The M5 acceptance criterion on skill output is now met for every skill
+  stage tested, but not for the plan-mode scenario; the criterion stays
+  "Partially met" until 1 and 4 are checked.

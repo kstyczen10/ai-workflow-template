@@ -1,7 +1,7 @@
 # Latest Milestone: M5 Spec-Driven Workflow and Skills
 
 - Date: 2026-12-21
-- Status: PR #7 open (`feat/spec-workflow`, base `main` at `3a2d605`); CI run 50703588355 on `ac7c82c`: 6/6 jobs passed (Windows 3.12/3.13: 452 passed; Linux 3.12/3.13: 448 passed + 4 Windows-only skipped); awaiting independent review; not merged
+- Status: PR #7 open (`feat/spec-workflow`, base `main` at `3a2d605`); independent review addressed (M5 report, section 16); CI on the fix commit pending; not merged. Before the review: CI run 50703588355 on `ac7c82c`, 6/6 jobs passed
 - Full report: [M5-spec-workflow.md](M5-spec-workflow.md)
 - Previous: [M4-hooks.md](M4-hooks.md). M4 is merged (PR #6, `3a2d605`); CI run 50694770447 on the last PR commit: 6/6; CI on `main` passed.
 
@@ -12,13 +12,14 @@
 - **Workflow:** `docs/workflow.md`, with approval points H1 (spec), H2 (plan and ADRs), H3 (commit, push, PR) and H4 (review and merge, human only). Recommended modes: `plan` for spec and design, `acceptEdits` for implementation.
 - **Settings:** ask rules `Bash(rm *)` and `Bash(rmdir *)`; `disableSkillShellExecution: true`. The M3 rules are otherwise unchanged (hash test), and the M4 hooks are unchanged.
 - **Docs:** ADR-0011, ADR template, `AGENTS.md` index, `CLAUDE.md`, security model gaps 13–14.
+- **Review fixes (PR #7):** `prepare-pr` runs a metadata-only preflight (`preflight.py`) before reading any content: it validates the base, rejects detached HEAD and `main`, and stops on protected paths (including `.config/gh`). Sensitive configuration waits for a human decision; binary and large files are never read. The spec validator rejects empty approved specs, empty `Done` tasks, mismatched REQ/AC links and missing approval records, while partial Drafts stay valid.
 
 ## Verified
 
 - Gates:
-  - 452 tests pass on Python 3.12 and 3.13, coverage 100%;
+  - 518 tests pass on Python 3.12 and 3.13, coverage 100%;
   - Ruff, lockfile check, pre-commit, settings schema and links pass;
-  - 12 of 12 mutations caught.
+  - 12 of 12 mutations caught, plus 16 of 16 for the review fixes.
 - Live, isolated clone without a remote, `claude -p`, `acceptEdits`, Windows:
   - `rm` and `rmdir` were denied by the new ask rules; in the control copy without them, both ran;
   - `rm -rf` was blocked by the M4 hook;
@@ -27,17 +28,20 @@
 - Live skill shell setting:
   - with the setting, an injected `echo` was disabled;
   - without it, or overridden by `.claude/settings.local.json`, the command ran unseen by PreToolUse hooks.
-- Live `/write-spec`: produced a valid `specs/001-demo-version/spec.md` (Draft) and stopped at H1.
+- Live skills (isolated clones, dummy files, `claude -p`):
+  - `/write-spec`: spec, plan and tasks in one directory; plan refused while the spec was Draft; approved spec not overwritten;
+  - `/write-adr`: ADR-0012, Proposed, all sections;
+  - `/prepare-pr`: all four change kinds drafted, gates passed, stopped at H3; stopped on dummy protected files (values never shown) and on `main`.
 
 ## NOT VERIFIED
 
-- Live skill scenarios: `/skills` listing, plan refusal, overwrite refusal, plan-mode behaviour, `/write-adr`, `/prepare-pr` with staged, unstaged and untracked changes, and `/prepare-pr` on `main`. Not run because the usage limit was reached; steps are in the M5 report, section 7.3.
+- Live skill scenarios: the `/skills` listing and plan-mode behaviour (need an interactive session); CI on the review-fix commit (pending).
 - Carried over from M4: hooks live on Linux and in a fresh `default`-mode session; the `/hooks` listing; the `disableAllHooks` recovery.
 - Carried over from M3 and M2: the `/permissions` listing; the `gh pr merge --help`/`Remove-Item` rules on their own; the M2 context check.
 
 ## Awaiting human approval
 
-1. Independent review of PR #7.
-2. Run the manual skill scenarios (M5 report, section 7.3).
+1. Re-review of PR #7 after the fixes.
+2. The two remaining manual scenarios (M5 report, section 16).
 3. Merge (human only). Then M6.
 4. Owner steps: enable private vulnerability reporting; delete scratch folders.

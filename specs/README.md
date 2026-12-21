@@ -34,14 +34,31 @@ specs/
 - A document that is not `Draft` is not changed without the human's explicit
   permission. On permission its status goes back to `Draft` and the reason is
   added to the `Approval` section.
-- A `Draft` may be incomplete: template placeholders (`<...>`) and unchecked tasks
-  are allowed. An approved document must not contain template placeholders.
+- A `Draft` may be incomplete: template placeholders (`<...>`), no requirements yet,
+  no tasks yet and unchecked tasks are allowed. A document beyond `Draft` must not
+  contain template placeholders (angle brackets inside a code span, such as
+  `releasenote <version>`, are content) and must be complete:
+  - `spec.md`: at least one `REQ-n` and one `AC-n`, and every requirement has an
+    acceptance criterion;
+  - `plan.md`: names the requirements it serves;
+  - `tasks.md`: at least one task; `Done` only when every task is checked.
+- A document beyond `Draft` has an approval record in its `Approval` section:
+  `- Approved by <name>, YYYY-MM-DD: <how>`. For `Approved (YYYY-MM-DD, <name>)` the
+  record must have the same name and date. This is a format check only; it does
+  not prove that the human gave the approval.
+- Re-approval flows downstream: when an approved spec goes back to `Draft`, an
+  approved plan and tasks must go back to `Draft` too and be approved again (the
+  validator rejects a non-Draft plan on a Draft spec, and non-Draft tasks on a
+  Draft plan).
 
 ## Traceability
 
 - Requirements `REQ-n` in `spec.md`; acceptance criteria `AC-n (REQ-n)`.
 - Plan changes name the requirements they serve.
-- Tasks `T-n (REQ-n, AC-n)`; every referenced ID must exist in `spec.md`.
+- Acceptance criteria reference requirements only: `AC-n (REQ-n[, REQ-m])`.
+- Tasks `T-n (REQ-n, AC-n)`: at least one requirement and one criterion, every ID
+  must exist in `spec.md`, and each cited criterion must belong to a cited
+  requirement.
 - Tests and the pull request name the spec directory and the IDs they cover.
 
 The structure, statuses, stage order and IDs are checked by

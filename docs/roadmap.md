@@ -24,7 +24,7 @@ In addition to its own acceptance criteria, every milestone must:
 | M2 Agent instructions | Done (PR #4 merged); approval-boundary re-check carried over to M3 |
 | M3 Permissions | Done (PR #5 merged); some live scenarios NOT VERIFIED (see M3 report) |
 | M4 Hooks | Done (PR #6 merged; CI on `main` passed) |
-| M5 Spec-Driven workflow and skills | PR #7 open; CI passed (Windows, Linux); awaiting review |
+| M5 Spec-Driven workflow and skills | PR #7 open; review fixes pushed, CI pending; awaiting re-review |
 | M6 Subagents | Planned |
 | M7 Demo application `releasenote` | Planned |
 | M8 Docker | Planned |
@@ -143,7 +143,11 @@ Acceptance criteria:
 
 - [x] Skill file format and frontmatter verified against official documentation.
 - [ ] Each skill, invoked manually, produces a file matching its template. (Partially:
-  `write-spec` spec stage verified live; other scenarios NOT VERIFIED, see the M5 report.)
+  `write-spec` spec/plan/tasks, `write-adr` and `prepare-pr` verified live after the
+  PR #7 review; `/skills` listing and plan mode NOT VERIFIED, see the M5 report.)
+- [x] PR #7 review findings addressed: metadata-only `prepare-pr` preflight with base and
+  branch validation; spec validator rejects empty approved stages and mismatched
+  traceability (regression tests; CI on the fix commit pending).
 - [x] `docs/workflow.md` describes the full flow with human approval points.
 - [x] Approved additions: ask rules for `rm`/`rmdir` verified live in `acceptEdits`;
   `disableSkillShellExecution` verified live, limits documented.
