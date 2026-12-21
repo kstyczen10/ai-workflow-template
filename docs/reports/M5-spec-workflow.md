@@ -6,7 +6,7 @@
 |---|---|
 | Milestone | M5 Spec-Driven workflow and skills |
 | Date | 2026-12-21 |
-| Status | Complete, pending review (not committed; awaiting approval to commit, push and open a PR) |
+| Status | Complete, pending review: PR #7 open; CI run 50703588355 on `ac7c82c`: 6/6 jobs passed (Windows 3.12/3.13: 452 passed; Linux 3.12/3.13: 448 passed + 4 Windows-only skipped); not merged |
 | Branch | `feat/spec-workflow` (from `main` at `3a2d605`) |
 | Reviewer | Pending human review |
 
@@ -59,7 +59,7 @@ Verification:
 - [x] Live checks in an isolated clone without a remote (section 7).
 - [x] M4 CI record (run 50694770447) carried over to this branch (D5).
 - [ ] Remaining live skill scenarios (NOT VERIFIED, section 7.3).
-- [ ] Commit, push, pull request, CI (awaiting approval).
+- [x] Commit `ac7c82c`, push, PR #7 (approved 2026-12-21); CI run 50703588355: 6/6 passed.
 
 ## 4. Files
 
@@ -127,7 +127,7 @@ depends on were confirmed live (section 7).
 | Full suite | Windows, Python 3.12 and 3.13 | 452 passed, coverage 100% | [Verified] |
 | Skill, spec and settings tests | Windows, Python 3.12 | 102 passed | [Verified] |
 | Mutations (12) | Scratch copy | All caught. Covered: `allowed-tools` added, auto-invocable skill, injection added, untracked files dropped, plan-mode rule dropped, rm ask rule removed, skill shell setting off, M3 deny rule removed, placeholder check, stage order check, Feature-line check, partial drafts rejected | [Verified] |
-| CI (Windows, Linux) | GitHub Actions | Not run (not pushed) | Pending |
+| CI (Windows, Linux) | GitHub Actions run 50703588355 on `ac7c82c` | Lint, secret scan and 4 test jobs passed; Windows 452 passed, Linux 448 passed + 4 Windows-only skipped (3 junction, 1 drive-relative) | [Verified] |
 
 ### 7.2 Live (isolated clone without a Git remote, dummy files, nested `claude -p`, Claude Code 2.1.353, Windows)
 
@@ -229,7 +229,7 @@ Run them in an isolated clone without a remote. Use an interactive session
 | M3 and M4 controls preserved | Met | Hash test minus approved additions; hook tests unchanged; live block |
 | Permission rules verified in an isolated `acceptEdits` session | Met | Section 7.2 with control copy |
 | Skill shell setting limits documented | Met | Security model gap 13; ADR-0011 |
-| Gates pass; CI green | Partially met | Local gates pass; CI pending until push |
+| Gates pass; CI green | Met | Local gates; CI run 50703588355, 6/6 |
 
 ## 13. Git status
 
@@ -237,20 +237,20 @@ Run them in an isolated clone without a remote. Use an interactive session
 |---|---|
 | Branch | `feat/spec-workflow` |
 | Base | `main` at `3a2d605` |
-| Commits in this milestone | none yet |
-| Working tree | uncommitted changes (M5 files and the M4 CI record) |
-| Pushed | no |
+| Commits in this milestone | `ac7c82c feat: add spec-driven workflow and project skills (M5)`; this CI record |
+| Working tree | clean after the CI-record commit |
+| Pushed | yes (PR #7) |
 
 ## 14. Recommended next steps
 
-1. Approve committing and pushing `feat/spec-workflow` and opening a pull request.
+1. Independent review of PR #7; human merge decision.
 2. Run the manual scenarios in section 7.3 and record the results.
 3. Optionally enforce `disableSkillShellExecution` through managed settings.
 4. M6 (subagents) only after approval.
 
 ## 15. Items requiring human approval
 
-- Commit, push and pull request for M5.
+- Review and merge of PR #7 (human only).
 - Results of the manual scenarios in section 7.3.
 - Owner steps carried over from M4: enable private vulnerability reporting; delete
   scratch folders (`m3live-*`, `m4live`, `m4 space test *`, `m4mut-*`, `m4fix-mut-*`,

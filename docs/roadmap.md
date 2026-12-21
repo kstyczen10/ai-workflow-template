@@ -24,7 +24,7 @@ In addition to its own acceptance criteria, every milestone must:
 | M2 Agent instructions | Done (PR #4 merged); approval-boundary re-check carried over to M3 |
 | M3 Permissions | Done (PR #5 merged); some live scenarios NOT VERIFIED (see M3 report) |
 | M4 Hooks | Done (PR #6 merged; CI on `main` passed) |
-| M5 Spec-Driven workflow and skills | Implemented on `feat/spec-workflow`; not committed; awaiting approval |
+| M5 Spec-Driven workflow and skills | PR #7 open; CI passed (Windows, Linux); awaiting review |
 | M6 Subagents | Planned |
 | M7 Demo application `releasenote` | Planned |
 | M8 Docker | Planned |
