@@ -24,7 +24,7 @@ In addition to its own acceptance criteria, every milestone must:
 | M2 Agent instructions | Done (PR #4 merged); approval-boundary re-check carried over to M3 |
 | M3 Permissions | Done (PR #5 merged); some live scenarios NOT VERIFIED (see M3 report) |
 | M4 Hooks | Done (PR #6 merged; CI on `main` passed) |
-| M5 Spec-Driven workflow and skills | PR #7 open; review fixes pushed, CI passed (Windows, Linux); awaiting re-review |
+| M5 Spec-Driven workflow and skills | PR #7 open; second review fixes pushed, CI pending; awaiting re-review |
 | M6 Subagents | Planned |
 | M7 Demo application `releasenote` | Planned |
 | M8 Docker | Planned |
@@ -148,6 +148,8 @@ Acceptance criteria:
 - [x] PR #7 review findings addressed: metadata-only `prepare-pr` preflight with base and
   branch validation; spec validator rejects empty approved stages and mismatched
   traceability (regression tests; CI run 50747916519 passed).
+- [x] Second PR #7 review: binary, link and oversized-sensitive classification fixed;
+  `--no-textconv` and literal pathspecs (regression tests; CI pending).
 - [x] `docs/workflow.md` describes the full flow with human approval points.
 - [x] Approved additions: ask rules for `rm`/`rmdir` verified live in `acceptEdits`;
   `disableSkillShellExecution` verified live, limits documented.

@@ -6,7 +6,7 @@
 |---|---|
 | Milestone | M5 Spec-Driven workflow and skills |
 | Date | 2026-12-21 |
-| Status | Review fixes for PR #7 (section 16); CI run 50747916519 on `81d7ca7`: 6/6 jobs passed (Windows 3.12/3.13: 518 passed; Linux 3.12/3.13: 514 passed + 4 Windows-only skipped); not merged. Before the review: CI run 50703588355 on `ac7c82c`: 6/6 jobs passed (Windows 3.12/3.13: 452 passed; Linux 3.12/3.13: 448 passed + 4 Windows-only skipped) |
+| Status | Second review fixes for PR #7 (section 17), CI on the fix commit pending. First review fixes (section 16): CI run 50747916519 on `81d7ca7`: 6/6 jobs passed (Windows 3.12/3.13: 518 passed; Linux 3.12/3.13: 514 passed + 4 Windows-only skipped); not merged. Before the review: CI run 50703588355 on `ac7c82c`: 6/6 jobs passed (Windows 3.12/3.13: 452 passed; Linux 3.12/3.13: 448 passed + 4 Windows-only skipped) |
 | Branch | `feat/spec-workflow` (from `main` at `3a2d605`) |
 | Reviewer | Pending human review |
 
@@ -266,6 +266,12 @@ records the fixes. Earlier sections describe the state before the review and are
 kept unchanged, except that the summary status, section 7.3 and the acceptance
 criteria now point here.
 
+Correction (2026-12-21, after the second review): the statements below that the
+preflight "reads only Git metadata" and "never opens a changed file" were too
+strong. Git reads file and blob bytes internally to compute `--numstat`, and the
+classification still had the gaps listed in section 17. The output was metadata
+only. Section 17 records the fixes and the accurate wording.
+
 | Finding | Fix | Regression tests |
 |---|---|---|
 | 1. `prepare-pr` read the full diff and every untracked file before flagging protected names, large files or security configuration. M3/M4 do not filter diff output. | New stdlib-only `.claude/skills/prepare-pr/preflight.py`, run first. It reads only Git metadata: `symbolic-ref`, `rev-parse`, `merge-base`, `diff --name-status`/`--numstat` and `ls-files`, all with `--no-ext-diff` and `-z`. It covers committed (since the merge base), staged, unstaged and untracked changes, with both names of renames. It never opens a changed file (`lstat` only). Each path is classified as protected (the M4 hook rules: `.env*`, `*.pem`, `*.key`, `secrets/`, `.ssh`, `.aws`, `.config/gh`, `.git/`; also when the old name of a rename is protected), sensitive (the `Edit(...)` ask rules in `.claude/settings.json` plus `.gitignore`, `SECURITY.md`, `.mcp.json`), binary, large (over 1 MB) or safe. Exit 2 stops with names only; exit 3 needs a human decision before any of those paths is read; binary and large paths are never read. Base ref: the name is validated before Git runs (no option-like, `..`, `.lock` or trailing `/` names), detached HEAD is rejected, and so are the base, `main`/`master` or a branch without an allowed prefix. The skill now reviews safe paths only, with path-limited `git diff ... -- <paths>`, and reports possible secrets by file and line, never by value. | `tests/framework/test_prepare_pr_preflight.py`, 49 tests on real temporary repositories (path with spaces, dummy files). All four change sources and renames; 8 protected paths across sources; rename from a protected path; 10 sensitive paths; binary and large; detached HEAD; `main` and unprefixed branches; 9 invalid bases, 6 of them rejected before any Git call. Order and safety: recorders on `subprocess.run`, `open` and `io.open` prove that only metadata commands run and no file in the repository is opened; the helper refuses `show`, `cat-file` and `log -p`; end to end, a dummy `.env` value never appears in the output. SKILL text: the preflight comes before every content step, every `git diff` is metadata or path-limited, there is no `git show`/`log -p`/`...HEAD`, all protected kinds are named, no fallback. |
@@ -316,3 +322,49 @@ Remaining limits:
 - The M5 acceptance criterion on skill output is now met for every skill
   stage tested, but not for the plan-mode scenario; the criterion stays
   "Partially met" until 1 and 4 are checked.
+
+## 17. Second PR #7 review follow-up (2026-12-21)
+
+The follow-up review confirmed CI run 50748203497 (6/6) and the spec validator
+regressions. It reported one issue in `preflight.py`, reproduced with synthetic
+`classify()` inputs: an untracked binary was `safe`, a symbolic link to a regular
+file was `safe` (`os.path.isfile` follows links even after `lstat`), and an
+oversized sensitive file was `sensitive`, so a human approval could unlock a read
+that the no-binary/no-large contract forbids. It also asked for `--no-textconv`,
+literal pathspecs and accurate wording. The skill was changed only in this scope.
+
+| Item | Fix | Regression tests |
+|---|---|---|
+| Classification order | Categories, highest first: `protected` > `special` > `large` > `binary` > `unverified` > `sensitive` > `safe`. `sensitive` is now only reachable by a regular text file within the limit, and is also kept as a flag. The report lists `safe_paths`, `approvable_paths` (sensitive) and `never_read` (all others). The skill reads `approvable_paths` only after a human "yes" and never reads `never_read`, even with approval. | Oversized and binary sensitive files (workflow, `pyproject.toml`, `.github/` binary, `.claude/settings.local.json`) are `large`/`binary`, flagged sensitive, not approvable; sensitive text within the limit is approvable |
+| Links and special files | Decided from the `lstat` mode (`S_ISREG`, plus the Windows reparse tag), never from `os.path.isfile`. Git modes `120000` (link) and `160000` (submodule) anywhere in the diff are `special`. | Untracked link to a dummy regular file is `special` and its target `safe` (ran on Windows, not skipped); a link recorded only in the index is `special` |
+| Untracked binary | A bounded local probe after the name, type and size checks: for non-protected regular files within the limit it opens read-only without following links (`O_NOFOLLOW` where available), checks that the opened file is the one `lstat` saw (device and inode), reads at most 8000 bytes and keeps only "NUL byte found" (Git's heuristic). If the check cannot be done, the file is `unverified`, never `safe`. Contents are never emitted. | Untracked binary is `binary`; probe failure is `unverified`; a swapped file is rejected; the probe returns nothing for a link |
+| Size cap across history | `diff --raw --no-abbrev` gives blob IDs and `cat-file --batch-check` gives their sizes (object metadata only). The largest of all diffed blobs and the working-tree file is compared with the limit. The helper allows `cat-file` only with `--batch-check=`. | A file committed large and then shrunk in the working tree is `large`; a large staged blob deleted from the working tree is `large`; `cat-file -p`, `--batch` and `blob` are refused |
+| Diff options | Every preflight diff uses `--no-ext-diff --no-textconv`; every Git call uses `--literal-pathspecs`. The skill's path-limited diffs are `git --literal-pathspecs diff --no-ext-diff --no-textconv ... -- <paths>`. | A repository `textconv` driver and `diff.external` that would create a marker file never run; command recorder checks the options; SKILL text checks the three diffs |
+| Wording | "Outputs metadata only", with the Git internals and the probe described, in `preflight.py`, the skill and `docs/workflow.md`. `.gitattributes` joins the sensitive names because it can change Git's binary detection. | Safety test records `subprocess.run`, `open`, `io.open`, `os.open` and `os.read`: only metadata commands; no `open`/`io.open` of repository files; `os.open` only read-only, never on protected paths; every read at most 8000 bytes; the dummy `.env` value never appears in the report |
+
+Verification (local, Windows, 2026-12-21):
+
+| Check | Result | Status |
+|---|---|---|
+| Full suite, Python 3.12 and 3.13 | 532 passed, none skipped, coverage 100% | [Verified] |
+| Ruff check and format, lockfile, pre-commit (all files), settings schema, links | Pass | [Verified] |
+| Mutations (15, scratch copy) | 14 caught: old sensitive-first order (4 failed), `os.path.isfile` check (1), index link mode ignored (1), probe removed (5), probe failure treated as text (1), identity check removed (1), blob sizes ignored (1), no `--no-textconv` (1), no `--no-ext-diff` (1), no literal pathspecs (1), `cat-file` unrestricted (1), probe reads the whole file (1), SKILL diff without `--no-textconv` (1), SKILL lets approval unlock `never_read` (2) | [Verified] |
+| Mutation: probe without `O_NOFOLLOW` | Survives. It is equivalent here: Windows has no `O_NOFOLLOW`, links are rejected by `lstat` before the probe, and the probe's identity check rejects a followed link (direct test) | Explained |
+| M3 `permissions` block and M4 hooks | Unchanged (hash test, hook tests) | [Verified] |
+| Live skill runs with the new preflight | Not repeated | NOT VERIFIED |
+
+Remaining limits:
+- Binary detection is a heuristic: a NUL byte in the first 8000 bytes, or Git's
+  attribute-aware `--numstat` for blobs. A binary without an early NUL byte, or a
+  blob that a committed `.gitattributes` forces to text, can be classified as
+  text. Such a file is still read only through the path-limited diff or the Read
+  tool, and never if it is large or special.
+- The size cap covers the working-tree file and every blob in the three diffs; it
+  does not cover blobs of intermediate commits that are not part of the diff.
+- Between `lstat` and the probe a file can change; the identity check covers a
+  swap, not a change of content in the same file. The working tree can also change
+  between the preflight and the skill's later reads; the result describes the state
+  at the time it ran.
+- `--numstat` makes Git read file and blob bytes internally; only counts leave Git.
+- Approval of sensitive paths and "never read" are instructions to the model,
+  backed by the M3 rules, not a technical block.

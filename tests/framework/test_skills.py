@@ -124,7 +124,7 @@ WIRING = {
         "preflight.py --base <base>",
         "committed (since the merge base), staged, unstaged and",
         "untracked changes, including the old and new names of renames",
-        "git diff --no-ext-diff --cached -- <paths>",
+        "git --literal-pathspecs diff --no-ext-diff --no-textconv --cached -- <paths>",
         "the Read tool for untracked safe files",
         "pull_request_template.md",
         "build/pr/PR_BODY.md",

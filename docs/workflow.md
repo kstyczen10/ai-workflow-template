@@ -40,7 +40,7 @@ descriptions do not use context until then.
 |---|---|---|---|
 | `write-spec` | One stage of a feature spec | `specs/NNN-name/{spec,plan,tasks}.md` | `specs/_template/` |
 | `write-adr` | A new ADR, status Proposed | `docs/adr/NNNN-title.md` | `docs/adr/TEMPLATE.md` |
-| `prepare-pr` | Metadata-only preflight (`preflight.py`) first; then review safe committed, staged, unstaged and untracked changes; run gates; draft the PR body | `build/pr/PR_BODY.md` (gitignored) | `.github/pull_request_template.md` |
+| `prepare-pr` | Preflight with metadata-only output (`preflight.py`) first; then review safe committed, staged, unstaged and untracked changes; run gates; draft the PR body | `build/pr/PR_BODY.md` (gitignored) | `.github/pull_request_template.md` |
 
 Security constraints for skills, enforced by `tests/framework/test_skills.py`:
 

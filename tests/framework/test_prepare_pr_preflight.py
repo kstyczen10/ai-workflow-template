@@ -235,50 +235,79 @@ def test_base_equal_to_current_branch_stops(repo: Path) -> None:
 # --- safety: only metadata, no file content ---------------------------------------
 
 
-def test_only_metadata_commands_and_no_file_reads(
+def test_only_metadata_commands_and_bounded_probe(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     write(repo, ".env", "DUMMY_VALUE=not-a-secret\n")
     write(repo, "notes.txt", "dummy content\n")
     commands: list[list[str]] = []
     opened: list[str] = []
-    real_run, real_open, real_io_open = subprocess.run, builtins.open, io.open
+    raw_opened: list[tuple[str, int]] = []
+    reads: list[int] = []
+    real = (subprocess.run, builtins.open, io.open, os.open, os.read)
 
     def record_run(args, *rest, **kwargs):
         commands.append(list(args))
-        return real_run(args, *rest, **kwargs)
+        return real[0](args, *rest, **kwargs)
 
     def record_open(file, *rest, **kwargs):
         if not isinstance(file, int):  # file descriptors come from subprocess pipes
             opened.append(os.fspath(file))
-        return real_open(file, *rest, **kwargs)
+        return real[1](file, *rest, **kwargs)
 
     def record_io_open(file, *rest, **kwargs):
         if not isinstance(file, int):
             opened.append(os.fspath(file))
-        return real_io_open(file, *rest, **kwargs)
+        return real[2](file, *rest, **kwargs)
+
+    def record_os_open(file, flags, *rest, **kwargs):
+        raw_opened.append((os.fspath(file), flags))
+        return real[3](file, flags, *rest, **kwargs)
+
+    def record_os_read(descriptor, size):
+        reads.append(size)
+        return real[4](descriptor, size)
 
     monkeypatch.setattr(preflight.subprocess, "run", record_run)
     monkeypatch.setattr(builtins, "open", record_open)
     monkeypatch.setattr(io, "open", record_io_open)
-    code, _report = preflight.preflight("main", repo)
+    monkeypatch.setattr(preflight.os, "open", record_os_open)
+    monkeypatch.setattr(preflight.os, "read", record_os_read)
+    code, report = preflight.preflight("main", repo)
     monkeypatch.undo()
 
     assert code == 2
     assert commands, "the preflight must use git"
     for command in commands:
-        assert command[:2] == ["git", "--no-pager"]
-        sub = command[4]
-        assert sub in {"symbolic-ref", "rev-parse", "merge-base", "diff", "ls-files"}
+        assert command[:3] == ["git", "--no-pager", "--literal-pathspecs"], command
+        sub = command[5]
+        assert sub in {"symbolic-ref", "rev-parse", "merge-base", "diff", "ls-files", "cat-file"}
         if sub == "diff":
-            assert {"--name-status", "--numstat"} & set(command), command
-            assert "--no-ext-diff" in command
+            assert {"--raw", "--numstat"} & set(command), command
+            assert {"--no-ext-diff", "--no-textconv"} <= set(command), command
+        if sub == "cat-file":
+            assert command[6].startswith("--batch-check="), command
     repo_text = os.path.normcase(str(repo))
     assert not [p for p in opened if os.path.normcase(p).startswith(repo_text)], opened
+    # The only content access is the bounded, read-only probe of non-protected files.
+    probed = {Path(path).relative_to(repo).as_posix() for path, _flags in raw_opened}
+    protected = {e["path"] for e in report["changes"] if e["category"] == "protected"}
+    assert ".env" in protected
+    assert probed and not probed & protected, probed
+    write_flags = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+    assert all(flags & write_flags == 0 for _path, flags in raw_opened)
+    assert reads and all(size <= preflight.PROBE_BYTES for size in reads)
+    assert "DUMMY_VALUE" not in json.dumps(report)
 
 
 def test_git_helper_refuses_content_commands(repo: Path) -> None:
-    for command in (("show", "HEAD"), ("cat-file", "-p", "HEAD"), ("log", "-p")):
+    for command in (
+        ("show", "HEAD"),
+        ("cat-file", "-p", "HEAD"),
+        ("cat-file", "--batch"),
+        ("cat-file", "blob", "HEAD:src.py"),
+        ("log", "-p"),
+    ):
         with pytest.raises(preflight.PreflightError):
             preflight.git(*command, cwd=repo)
 
@@ -326,19 +355,23 @@ def position(text: str) -> int:
 def test_preflight_runs_before_any_content_access() -> None:
     preflight_step = position("uv run --locked python -I .claude/skills/prepare-pr/preflight.py")
     decision_step = position("## 2. Decide before reading")
-    content_markers = ["git diff --no-ext-diff <merge_base> HEAD --", "the Read tool for untracked"]
+    content_markers = [
+        "git --literal-pathspecs diff --no-ext-diff --no-textconv <merge_base> HEAD --",
+        "the Read tool for untracked",
+    ]
     for marker in content_markers:
         assert preflight_step < decision_step < position(marker), marker
-    assert position("## 1. Metadata-only preflight") < preflight_step
+    assert position("## 1. Preflight with metadata-only output") < preflight_step
 
 
 def test_every_diff_in_the_skill_is_metadata_or_path_limited() -> None:
-    diffs = [span for span in CODE_SPANS if span.startswith("git diff")]
-    assert diffs
+    diffs = [span for span in CODE_SPANS if re.match(r"git (--\S+ )*diff", span)]
+    assert len(diffs) == 3
     for span in diffs:
-        limited = span.rstrip().endswith("-- <paths>")
-        assert limited or "--name-status" in span or "--numstat" in span, span
-    for forbidden in ("git show", "git log -p", "cat-file", "...HEAD"):
+        assert span.startswith("git --literal-pathspecs diff "), span
+        assert "--no-ext-diff --no-textconv" in span, span
+        assert span.rstrip().endswith("-- <paths>"), span
+    for forbidden in ("git show", "git log -p", "git cat-file", "...HEAD"):
         assert forbidden not in SKILL_TEXT, forbidden
 
 
@@ -352,7 +385,7 @@ def test_skill_stops_without_fallback_and_redacts() -> None:
         "Do not fall back",
         "Do not read them",
         "Never put secret values into the draft or the chat",
-        "Never read binary or large paths",
+        "Never read a path from `never_read`",
     ):
         assert phrase in SKILL_TEXT, phrase
 
@@ -368,3 +401,140 @@ def test_invalid_base_is_rejected_before_any_git_command(
     code, report = preflight.preflight(base, template_repo)
     assert code == 2
     assert "invalid base branch name" in report["error"]
+
+
+# --- PR #7 second review: binary, special and oversized files are never readable ---
+
+
+def test_untracked_binary_is_not_safe(repo: Path) -> None:
+    write(repo, "assets/blob.dat", b"text-looking start\x00binary tail")
+    code, report = preflight.preflight("main", repo)
+    entry = by_path(report)["assets/blob.dat"]
+    assert code == 3
+    assert entry["category"] == "binary"
+    assert "assets/blob.dat" in report["never_read"]
+
+
+def test_untracked_symlink_to_regular_file_is_special(repo: Path) -> None:
+    write(repo, "target.txt", "dummy\n")
+    git(repo, "add", "target.txt")
+    try:
+        os.symlink(repo / "target.txt", repo / "link.txt")
+    except (OSError, NotImplementedError) as exc:  # Windows without symlink rights
+        pytest.skip(f"cannot create a symbolic link here: {exc}")
+    code, report = preflight.preflight("main", repo)
+    assert code == 3
+    assert by_path(report)["link.txt"]["category"] == "special"
+    assert by_path(report)["target.txt"]["category"] == "safe"
+
+
+def test_symlink_in_the_index_is_special(repo: Path) -> None:
+    """A link recorded in Git (mode 120000) is special even without a link on disk."""
+    blob = subprocess.run(
+        ["git", "hash-object", "-w", "--stdin"],  # noqa: S607
+        cwd=repo, input="target.txt", capture_output=True, text=True, check=True,
+    ).stdout.strip()  # fmt: skip
+    git(repo, "update-index", "--add", "--cacheinfo", f"120000,{blob},indexed-link")
+    code, report = preflight.preflight("main", repo)
+    assert code == 3
+    assert by_path(report)["indexed-link"]["category"] == "special"
+
+
+@pytest.mark.parametrize(
+    ("path", "content", "category"),
+    [
+        (".github/workflows/big.yml", "a" * 2048, "large"),
+        ("pyproject.toml", "a" * 2048, "large"),
+        (".github/logo.dat", b"\x89PNG\x00\x00dummy", "binary"),
+        (".claude/settings.local.json", b"{\x00}", "binary"),
+    ],
+)
+def test_sensitive_approval_cannot_unlock_large_or_binary(
+    repo: Path, path: str, content: str | bytes, category: str
+) -> None:
+    write(repo, path, content)
+    code, report = preflight.preflight("main", repo, max_bytes=1024)
+    entry = by_path(report)[path]
+    assert code == 3
+    assert entry["category"] == category
+    assert entry["sensitive"] is True
+    assert path not in report["approvable_paths"]
+    assert path in report["never_read"]
+
+
+def test_sensitive_text_within_limit_is_approvable(repo: Path) -> None:
+    write(repo, "pyproject.toml", "dummy = 1\n")
+    _code, report = preflight.preflight("main", repo, max_bytes=1024)
+    assert report["approvable_paths"] == ["pyproject.toml"]
+    assert by_path(report)["pyproject.toml"]["category"] == "sensitive"
+
+
+def test_large_blob_in_history_is_large_even_if_worktree_is_small(repo: Path) -> None:
+    write(repo, "data.txt", "a" * 4096)
+    git(repo, "add", "data.txt")
+    git(repo, "commit", "-q", "-m", "big")
+    write(repo, "data.txt", "small\n")  # unstaged shrink
+    write(repo, "gone.txt", "b" * 4096)
+    git(repo, "add", "gone.txt")
+    (repo / "gone.txt").unlink()  # staged blob only, deleted in the working tree
+    _code, report = preflight.preflight("main", repo, max_bytes=1024)
+    assert by_path(report)["data.txt"]["category"] == "large"
+    assert by_path(report)["gone.txt"]["category"] == "large"
+
+
+def test_textconv_and_external_diff_drivers_never_run(repo: Path) -> None:
+    """A repository diff driver must not run: --no-textconv and --no-ext-diff."""
+    marker = repo / "DRIVER_RAN"
+    script = 'touch "$(git rev-parse --show-toplevel)/DRIVER_RAN"; cat "$1"'
+    config = repo / ".git" / "config"
+    config.write_text(
+        config.read_text(encoding="utf-8")
+        + f"[diff \"evil\"]\n\ttextconv = sh -c '{script}' -\n"
+        + "[diff]\n\texternal = sh -c 'touch DRIVER_RAN'\n",
+        encoding="utf-8",
+    )
+    write(repo, ".gitattributes", "*.txt diff=evil\n*.py diff=evil\n")
+    git(repo, "add", ".gitattributes")
+    git(repo, "commit", "-q", "-m", "attributes")
+    write(repo, "tracked.txt", "changed again\n")
+    preflight.preflight("main", repo)
+    assert not marker.exists()
+
+
+def test_probe_failure_is_unverified_not_safe(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*_args, **_kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(preflight.os, "open", refuse)
+    code, report = preflight.preflight("main", repo)
+    assert code == 3
+    assert by_path(report)["new.py"]["category"] == "unverified"
+    assert "new.py" in report["never_read"]
+
+
+def test_probe_rejects_a_file_swapped_after_lstat(tmp_path: Path) -> None:
+    first, second = tmp_path / "first.txt", tmp_path / "second.txt"
+    first.write_text("one\n", encoding="utf-8")
+    second.write_text("two\n", encoding="utf-8")
+    assert preflight.probe_binary(first, os.lstat(second)) is None
+    assert preflight.probe_binary(first, os.lstat(first)) is False
+
+
+def test_skill_reads_only_safe_or_approved_text() -> None:
+    for phrase in (
+        "`approvable_paths`",
+        "`never_read`",
+        "Never read a path from `never_read`, even if the human approves",
+    ):
+        assert phrase in " ".join(SKILL_TEXT.split()), phrase
+
+
+def test_probe_never_reads_through_a_link(tmp_path: Path) -> None:
+    target = tmp_path / "target.txt"
+    target.write_text("dummy\n", encoding="utf-8")
+    try:
+        os.symlink(target, tmp_path / "link.txt")
+    except (OSError, NotImplementedError) as exc:
+        pytest.skip(f"cannot create a symbolic link here: {exc}")
+    link = tmp_path / "link.txt"
+    assert preflight.probe_binary(link, os.lstat(link)) is None
