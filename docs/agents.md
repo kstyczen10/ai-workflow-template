@@ -61,11 +61,19 @@ uv run --locked python -I .claude/review/build_packet.py --base main --approve p
      is included, the reason for each exclusion, and the coverage;
    - `changes.diff`: path-limited diffs per source, using `--no-ext-diff
      --no-textconv` and literal pathspecs; untracked files appear as new-file
-     diffs;
+     diffs. A path with several sources (for example staged for deletion and
+     recreated untracked) appears in every layer;
    - `files/<path>`: the current content of included paths;
    - `context/<path>`: extra files from `--context`, classified with the same
      rules.
-4. Exit code 0 means coverage is complete. Exit code 3 means the packet was
+4. `--context` and `--approve` take repository-relative paths only. They are
+   canonicalised before classification: `./x`, `a//x`, backslashes and `.`
+   components are reduced to the path Git uses, and a different letter case
+   stops the build. Absolute paths, drive letters, `..`, `:` and links or
+   junctions in the path also stop it (exit 2). Before cleaning up, the script
+   checks that `build/` and `build/review/` are real directories. Every write is
+   created level by level inside the packet and never through a link.
+5. Exit code 0 means coverage is complete. Exit code 3 means the packet was
    written but excludes something, and coverage is `incomplete`.
 
 Nothing is omitted silently: every excluded path appears in `PACKET.md`, and the

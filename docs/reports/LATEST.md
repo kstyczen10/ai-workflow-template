@@ -1,7 +1,7 @@
 # Latest Milestone: M6 Specialized AI Subagents
 
 - Date: 2026-12-21
-- Status: Implementation and decisions approved (2026-12-21). Committed and pushed on `feat/subagents`; pull request against `main` opened. CI and independent review: pending.
+- Status: Implementation and decisions approved (2026-12-21). PR #8 (https://github.com/kstyczen10/ai-workflow-template/pull/8), commit `a059848233e0a9ecdbc3dfd0d78c0851047b5db8`. CI run 50903480445 on `a059848`: 6/6 jobs passed (Windows 3.12/3.13: 610 passed; Linux 3.12/3.13: 606 passed + 4 Windows-only skipped; lint and full-history secret scan passed). First independent review on PR #8: two findings (high: noncanonical or external `--context`/`--approve` paths; medium: staged deletion recreated untracked missing from the diff), fixed with 17 regression tests (M6 report, section 16); CI on the fix commit: pending. Merge: human only.
 - Full report: [M6-subagents.md](M6-subagents.md)
 - Previous: [M5-spec-workflow.md](M5-spec-workflow.md). M5 is merged (PR #7, `2cc8dc9`); CI run 50878825635 on `main`: 6/6.
 
@@ -14,8 +14,8 @@
 
 ## Verified
 
-- Gates:
-  - 610 tests pass on Python 3.12 and 3.13, coverage 100%;
+- Gates (after the review fixes):
+  - 627 tests pass on Python 3.12 and 3.13, coverage 100%;
   - Ruff, lockfile check, pre-commit (gitleaks), settings schema and links pass;
   - 20 of 20 mutations caught.
 - Live (isolated clones, dummy data, `claude -p`, Windows, Claude Code 2.1.353):

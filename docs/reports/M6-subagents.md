@@ -6,9 +6,9 @@
 |---|---|
 | Milestone | M6 Specialized AI subagents |
 | Date | 2026-12-21 |
-| Status | Implementation and remaining decisions approved by the human (2026-12-21); committed, pushed and opened as a pull request against `main`. CI and independent review: pending (see `LATEST.md`) |
+| Status | Implementation and remaining decisions approved by the human (2026-12-21); committed, pushed and opened as PR #8 (https://github.com/kstyczen10/ai-workflow-template/pull/8), commit `a059848233e0a9ecdbc3dfd0d78c0851047b5db8`. CI run 50903480445 on `a059848`: 6/6 jobs passed (Windows 3.12/3.13: 610 passed; Linux 3.12/3.13: 606 passed + 4 Windows-only skipped; lint and full-history secret scan passed). First independent review: two findings fixed (section 16); CI on the fix commit: see `LATEST.md`. Merge: pending, human only |
 | Branch | `feat/subagents` (from `main` at `2cc8dc9`; contains the approved commit `bc15a71` recording the M5 merge) |
-| Reviewer | Not reviewed yet |
+| Reviewer | Independent review on PR #8 (2026-12-21): two findings, fixed in section 16; no merge recommendation yet |
 
 M6 adds three read-only reviewer subagents: `code-reviewer`, `security-reviewer` and
 `qa-engineer`. Each has only Read, Grep and Glob. They review a **scoped review
@@ -321,7 +321,7 @@ Live tests:
     `docs/reports/M6-subagents.md`, `docs/reports/M6-samples/`, `tests/fixtures/`,
     `tests/framework/agent_report.py`, `test_agents.py`, `test_review_packet.py`.
 - After approval: committed as one M6 commit, pushed, and opened as a pull request
-  (the SHA, PR URL and CI results are in `LATEST.md`).
+  as `a059848` (PR #8). CI run 50903480445 on `a059848`: 6/6 jobs passed (Windows 3.12/3.13: 610 passed; Linux 3.12/3.13: 606 passed + 4 Windows-only skipped; lint and full-history secret scan passed).
 
 ## 14. Recommended next steps
 
@@ -346,3 +346,54 @@ Live tests:
    - the M5 manual scenarios;
    - owner steps: enable private vulnerability reporting, delete scratch folders.
 4. M7 is not started.
+
+## 16. PR #8 review follow-up (2026-12-21)
+
+The independent review (CI run 50903480445 green) reproduced two issues on Linux
+with dummy files. Approved by the human: "Read the latest independent review on
+PR #8 and implement both requested fixes ... I approve the commit and push."
+
+| # | Severity | Finding | Fix |
+|---|---|---|---|
+| 1 | High | `--context`/`--approve` accepted noncanonical and external paths. An alternate spelling of a sensitive file was classified safe without approval. An absolute context path outside the repository was rewritten by the packet copy (CRLF became LF), because joining an absolute path returns that path | `path_parts()` rejects empty, absolute, drive, UNC, `:` and `..` paths. `canonical()` reduces `./`, `//`, `\` and `.` components and requires the exact on-disk spelling (a different letter case stops). Every ancestor must be a real directory, not a link or junction. Context files are classified, and approvals matched, only in canonical form. `prepare_out()` checks that `build/`, `build/review/` and the packet are real directories before any cleanup. `write_inside()` creates directories one level at a time, checks each, and confirms containment with `resolve()`. `read_text()` refuses link ancestors |
+| 2 | Medium | A tracked file staged for deletion and recreated untracked (`["staged", "untracked"]`) was copied to `files/` but missing from `changes.diff` | Tracked diffs cover every path with any non-untracked source; the new-file diff covers every path with an `untracked` source |
+
+The review on PR #8 did not reach the `write_inside()` ordering issue. I found it
+myself while mutation-testing the fix: the first version of `write_inside()` ran
+`mkdir(parents=True)` before checking ancestors, so a nested path under a linked
+subdirectory could create a directory outside the packet before being refused.
+Fixed and tested (`sub/nested/file.txt`).
+
+Tests [Verified]:
+- 17 new tests in `tests/framework/test_review_packet.py`:
+  - alternate spellings, separator variants and letter case;
+  - nine absolute, traversal, drive, UNC, stream and empty paths, for both
+    `--context` and `--approve`: the outside CRLF dummy stays byte-for-byte
+    unchanged, its mtime is unchanged, and no packet is written;
+  - link and junction ancestors in context paths, in output ancestors (checked
+    before cleanup, and a sentinel file survives) and in `write_inside()`;
+  - an output ancestor that is a file;
+  - `read_text()` with a link ancestor;
+  - the mixed `staged` + `untracked` case: the staged deletion and the untracked
+    new-file diff both appear.
+- On Windows, links are created as symlinks, or as junctions where that is not
+  allowed; no test skipped locally.
+- The new tests fail against the reviewed commit `a059848`: 16 of 33 fail.
+- Mutations: 14 of 15 caught:
+  - caught: absolute allowed, `..` allowed, `.` parts kept, case not checked,
+    ancestor links allowed, raw context classification, approvals not normalised,
+    output ancestors not checked, `read_text` ancestor check removed, both
+    mixed-source mutations, old `mkdir` order, per-level directory check removed;
+  - survivor: removing the final `resolve()` containment check. It is an
+    equivalent mutant (unreachable after the per-level checks) and is kept as
+    defence in depth.
+- Gates:
+  - 627 tests pass on Python 3.12 and 3.13, coverage 100%;
+  - Ruff, lockfile, pre-commit, settings schema and links pass;
+  - settings, hooks, skills, CI, `pyproject.toml` and `uv.lock` are unchanged.
+
+Limitations:
+- `:` is rejected in `--context`/`--approve` paths (it blocks drive letters and
+  NTFS streams), so a legitimate file name containing `:` cannot be passed.
+- The live Claude scenarios were not rerun after this fix. The fix changes only
+  path validation and diff layering in the packet builder, not the agents.

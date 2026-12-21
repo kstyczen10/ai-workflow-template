@@ -254,3 +254,182 @@ def test_approval_of_a_binary_context_file_does_not_include_it(repo: Path) -> No
     change = by_path(packet)["docs/diagram.dat"]
     assert change["included"] is False and change["reason"].startswith("binary")
     assert not (repo / "build" / "review" / "packet" / "context" / "docs" / "diagram.dat").exists()
+
+
+# --- PR #8 review: path canonicalisation and containment ----------------------------------
+
+
+def make_dir_link(link: Path, target: Path) -> None:
+    """A directory symlink, or a junction on Windows without symlink rights."""
+    try:
+        os.symlink(target, link, target_is_directory=True)
+    except OSError:
+        if sys.platform != "win32":
+            pytest.skip("cannot create a directory symlink here")
+        import _winapi  # Windows only
+
+        _winapi.CreateJunction(str(target), str(link))
+
+
+def outside_file(tmp_path: Path) -> tuple[Path, bytes]:
+    """A dummy file outside the repository, with CRLF line endings."""
+    target = tmp_path / "outside" / "dummy.txt"
+    target.parent.mkdir()
+    content = b"outside dummy\r\nsecond line\r\n"
+    target.write_bytes(content)
+    return target, content
+
+
+@pytest.mark.parametrize(
+    "spelling",
+    ["./pyproject.toml", ".//pyproject.toml", "././pyproject.toml"],
+)
+def test_alternate_spellings_of_a_sensitive_context_are_canonical(
+    repo: Path, spelling: str
+) -> None:
+    write(repo, "pyproject.toml", "x = 1\n")
+    git(repo, "add", "pyproject.toml")
+    git(repo, "commit", "-q", "-m", "sensitive file")
+    code, _summary = build_packet.build("main", repo, [], [spelling])
+    packet, _diff, _manifest = read_packet(repo)
+    assert code == 3, "an alternate spelling must not be classified safe"
+    assert packet["context"][0]["path"] == "pyproject.toml"
+    assert packet["context"][0]["category"] == "sensitive"
+    assert packet["context"][0]["included"] is False
+    assert not (repo / "build" / "review" / "packet" / "context").exists()
+    code, _summary = build_packet.build("main", repo, [spelling], [spelling])
+    packet, _diff, _manifest = read_packet(repo)
+    assert code == 0 and packet["context"][0]["included"] is True
+
+
+@pytest.mark.parametrize("spelling", ["docs\\security-model.md", "docs//./security-model.md"])
+def test_separator_variants_of_a_sensitive_context_are_canonical(repo: Path, spelling: str) -> None:
+    write(repo, "docs/security-model.md", "# Security model\n")
+    code, _summary = build_packet.build("main", repo, [], [spelling])
+    packet, _diff, _manifest = read_packet(repo)
+    assert code == 3
+    assert packet["context"][0]["path"] == "docs/security-model.md"
+    assert packet["context"][0]["category"] == "sensitive"
+
+
+def test_a_different_letter_case_stops(repo: Path) -> None:
+    write(repo, "pyproject.toml", "x = 1\n")
+    code, summary = build_packet.build("main", repo, [], ["PYPROJECT.toml"])
+    assert code == 2
+    assert "not found" in summary["error"]
+    code, summary = build_packet.build("main", repo, ["PYPROJECT.toml"], ["pyproject.toml"])
+    assert code == 2
+    assert "not approvable" in summary["error"]
+
+
+@pytest.mark.parametrize("option", ["context", "approve"])
+def test_paths_outside_the_repository_stop_and_stay_unchanged(
+    repo: Path, tmp_path: Path, option: str
+) -> None:
+    target, content = outside_file(tmp_path)
+    before = os.stat(target).st_mtime_ns
+    candidates = [
+        str(target),
+        target.as_posix(),
+        "../outside/dummy.txt",
+        "src.py/../../outside/dummy.txt",
+        "C:/outside/dummy.txt",
+        "C:outside/dummy.txt",
+        "\\\\server\\share\\dummy.txt",
+        "src.py:stream",
+        "",
+    ]
+    for candidate in candidates:
+        args = ([], [candidate]) if option == "context" else ([candidate], [])
+        code, summary = build_packet.build("main", repo, *args)
+        assert code == 2, candidate
+        assert summary["decision"] == "stop", candidate
+    assert target.read_bytes() == content  # CRLF kept: never rewritten
+    assert os.stat(target).st_mtime_ns == before
+    assert not (repo / "build" / "review" / "packet").exists()
+
+
+def test_link_or_junction_ancestor_in_a_context_path_stops(repo: Path, tmp_path: Path) -> None:
+    target, content = outside_file(tmp_path)
+    make_dir_link(repo / "linked", target.parent)
+    code, summary = build_packet.build("main", repo, [], ["linked/dummy.txt"])
+    assert code == 2
+    assert "link" in summary["error"]
+    assert target.read_bytes() == content
+
+
+@pytest.mark.parametrize("ancestor", ["build", "build/review", "build/review/packet"])
+def test_linked_output_ancestor_stops_before_cleanup(
+    repo: Path, tmp_path: Path, ancestor: str
+) -> None:
+    outside = tmp_path / "elsewhere"
+    (outside / "review" / "packet").mkdir(parents=True)
+    sentinel = outside / "review" / "packet" / "keep.txt"
+    sentinel.write_bytes(b"keep\r\n")
+    link = repo / ancestor
+    link.parent.mkdir(parents=True, exist_ok=True)
+    make_dir_link(link, outside if ancestor == "build" else outside / "review")
+    code, summary = build_packet.build("main", repo, [], [])
+    assert code == 2
+    assert "unsafe output path" in summary["error"]
+    assert sentinel.read_bytes() == b"keep\r\n"
+    assert (outside / "review" / "packet").is_dir()
+
+
+def test_output_ancestor_that_is_a_file_stops(repo: Path) -> None:
+    write(repo, "build", "not a directory\n")
+    code, summary = build_packet.build("main", repo, [], [])
+    assert code == 2
+    assert "unsafe output path" in summary["error"]
+    assert (repo / "build").read_text(encoding="utf-8") == "not a directory\n"
+
+
+def test_write_inside_refuses_escapes(tmp_path: Path) -> None:
+    base = tmp_path / "packet"
+    base.mkdir()
+    for bad in ("../escape.txt", "/abs.txt", "C:/abs.txt", "a/../../escape.txt"):
+        with pytest.raises(build_packet.PacketError):
+            build_packet.write_inside(base, bad, "x")
+    assert not (tmp_path / "escape.txt").exists()
+    build_packet.write_inside(base, "a/b.txt", "ok\n")
+    assert (base / "a" / "b.txt").read_text(encoding="utf-8") == "ok\n"
+
+
+def test_write_inside_refuses_a_linked_subdirectory(tmp_path: Path) -> None:
+    base = tmp_path / "packet"
+    base.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    make_dir_link(base / "sub", outside)
+    for path in ("sub/file.txt", "sub/nested/file.txt"):
+        with pytest.raises(build_packet.PacketError):
+            build_packet.write_inside(base, path, "x")
+    assert list(outside.iterdir()) == []  # nothing created through the link
+
+
+def test_read_text_refuses_link_ancestors_and_bad_paths(repo: Path, tmp_path: Path) -> None:
+    target, _content = outside_file(tmp_path)
+    make_dir_link(repo / "linked", target.parent)
+    assert build_packet.read_text(repo, "linked/dummy.txt", 1000) is None
+    assert build_packet.read_text(repo, "../outside/dummy.txt", 1000) is None
+    assert build_packet.read_text(repo, "src.py", 1000) == "x = 2  # committed change\n"
+
+
+# --- PR #8 review: a path with several source layers ---------------------------------------
+
+
+def test_staged_deletion_recreated_untracked_has_both_layers(repo: Path) -> None:
+    git(repo, "rm", "-q", "-f", "tracked.txt")  # staged deletion
+    write(repo, "tracked.txt", "recreated content\n")  # recreated, untracked
+    code, summary = build_packet.build("main", repo, [], [])
+    packet, diff, _manifest = read_packet(repo)
+    change = by_path(packet)["tracked.txt"]
+    assert code == 0, summary
+    assert {"staged", "untracked"} <= set(change["sources"]), change
+    assert change["included"] is True
+    staged = diff.split("# --- staged ---", 1)[1].split("# --- unstaged ---", 1)[0]
+    assert "deleted file mode" in staged and "a/tracked.txt" in staged
+    untracked = [s for s in diff.split("# --- untracked ---")[1:] if "b/tracked.txt" in s]
+    assert untracked and "+recreated content" in untracked[0]
+    copied = repo / "build" / "review" / "packet" / "files" / "tracked.txt"
+    assert copied.read_text(encoding="utf-8") == "recreated content\n"
