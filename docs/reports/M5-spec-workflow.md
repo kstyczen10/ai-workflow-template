@@ -6,9 +6,9 @@
 |---|---|
 | Milestone | M5 Spec-Driven workflow and skills |
 | Date | 2026-12-21 |
-| Status | Second review fixes for PR #7 (section 17); CI run 50872948855 on `9871316`: 6/6 jobs passed (Windows 3.12/3.13: 532 passed; Linux 3.12/3.13: 528 passed + 4 Windows-only skipped); not merged. First review fixes (section 16): CI run 50747916519 on `81d7ca7`: 6/6 jobs passed (Windows 3.12/3.13: 518 passed; Linux 3.12/3.13: 514 passed + 4 Windows-only skipped); not merged. Before the review: CI run 50703588355 on `ac7c82c`: 6/6 jobs passed (Windows 3.12/3.13: 452 passed; Linux 3.12/3.13: 448 passed + 4 Windows-only skipped) |
+| Status | Merged by the human (PR #7, squash commit `2cc8dc9` on `main`, 2026-12-21T19:18:08Z). CI run 50878825635 on `main`: 6/6 jobs passed (Windows 3.12/3.13: 532 passed; Linux 3.12/3.13: 528 passed + 4 Windows-only skipped). Last PR commit `295f58f`: CI run 50878183576 passed. *Status updated in M6 planning (2026-12-21) to record the merge.* Before the merge: second review fixes for PR #7 (section 17); CI run 50872948855 on `9871316`: 6/6 jobs passed (Windows 3.12/3.13: 532 passed; Linux 3.12/3.13: 528 passed + 4 Windows-only skipped); not merged. First review fixes (section 16): CI run 50747916519 on `81d7ca7`: 6/6 jobs passed (Windows 3.12/3.13: 518 passed; Linux 3.12/3.13: 514 passed + 4 Windows-only skipped); not merged. Before the review: CI run 50703588355 on `ac7c82c`: 6/6 jobs passed (Windows 3.12/3.13: 452 passed; Linux 3.12/3.13: 448 passed + 4 Windows-only skipped) |
 | Branch | `feat/spec-workflow` (from `main` at `3a2d605`) |
-| Reviewer | Pending human review |
+| Reviewer | Independent review on PR #7 (three rounds); merged by the human |
 
 M5 adds:
 - a reusable spec structure (`specs/_template/`, `specs/README.md`);
@@ -240,9 +240,9 @@ Run them in an isolated clone without a remote. Use an interactive session
 |---|---|
 | Branch | `feat/spec-workflow` |
 | Base | `main` at `3a2d605` |
-| Commits in this milestone | `ac7c82c feat: add spec-driven workflow and project skills (M5)`; this CI record |
+| Commits in this milestone | `ac7c82c`, `fb00c16`, `81d7ca7`, `ecb7935`, `e26cbee`, `9871316`, `295f58f` on `feat/spec-workflow`; squash-merged as `2cc8dc9` |
 | Working tree | clean after the CI-record commit |
-| Pushed | yes (PR #7) |
+| Pushed | yes (PR #7, merged by the human) |
 
 ## 14. Recommended next steps
 

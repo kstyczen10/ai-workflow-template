@@ -1,7 +1,7 @@
 # Latest Milestone: M5 Spec-Driven Workflow and Skills
 
 - Date: 2026-12-21
-- Status: PR #7 open (`feat/spec-workflow`, base `main` at `3a2d605`); second review addressed (M5 report, section 17); CI run 50872948855 on `9871316`: 6/6 jobs passed (Windows 3.12/3.13: 532 passed; Linux 3.12/3.13: 528 passed + 4 Windows-only skipped); awaiting re-review; not merged. First review fixes: CI run 50747916519 on `81d7ca7`, 6/6 jobs passed. Before the review: CI run 50703588355 on `ac7c82c`, 6/6 jobs passed
+- Status: Merged by the human (PR #7, squash commit `2cc8dc9` on `main`, 2026-12-21T19:18:08Z). CI run 50878825635 on `main`: 6/6 jobs passed (Windows 3.12/3.13: 532 passed; Linux 3.12/3.13: 528 passed + 4 Windows-only skipped). Last PR commit `295f58f`: CI run 50878183576 passed. M6 is being planned (`feat/subagents`, not approved yet).
 - Full report: [M5-spec-workflow.md](M5-spec-workflow.md)
 - Previous: [M4-hooks.md](M4-hooks.md). M4 is merged (PR #6, `3a2d605`); CI run 50694770447 on the last PR commit: 6/6; CI on `main` passed.
 
@@ -41,7 +41,6 @@
 
 ## Awaiting human approval
 
-1. Re-review of PR #7 after the fixes.
-2. The two remaining manual scenarios (M5 report, section 16).
-3. Merge (human only). Then M6.
-4. Owner steps: enable private vulnerability reporting; delete scratch folders.
+1. Approval of the M6 plan.
+2. The two remaining M5 manual scenarios (M5 report, section 16).
+3. Owner steps: enable private vulnerability reporting; delete scratch folders.
