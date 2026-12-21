@@ -6,9 +6,9 @@
 |---|---|
 | Milestone | M6 Specialized AI subagents |
 | Date | 2026-12-21 |
-| Status | Implementation and remaining decisions approved by the human (2026-12-21); committed, pushed and opened as PR #8 (https://github.com/kstyczen10/ai-workflow-template/pull/8), commit `a059848233e0a9ecdbc3dfd0d78c0851047b5db8`. CI run 50903480445 on `a059848`: 6/6 jobs passed (Windows 3.12/3.13: 610 passed; Linux 3.12/3.13: 606 passed + 4 Windows-only skipped; lint and full-history secret scan passed). First independent review: two findings fixed (section 16); CI on the fix commit: see `LATEST.md`. Merge: pending, human only |
+| Status | Merged by the human (PR #8, squash commit `7cd1b00` on `main`, 2026-12-21T22:25:26Z, tree identical to the last PR commit `b735439`). CI run 50914079529 on `main`: 6/6 jobs passed (Windows 3.12/3.13: 627 passed; Linux 3.12/3.13: 623 passed + 4 Windows-only skipped; lint and full-history secret scan passed). Last PR commit `b735439`: CI run 50909105868, 6/6 passed (same counts). *Status updated in M7 planning (2026-12-21) to record the merge.* Before the merge: implementation and remaining decisions approved by the human (2026-12-21); committed, pushed and opened as PR #8 (https://github.com/kstyczen10/ai-workflow-template/pull/8), commit `a059848233e0a9ecdbc3dfd0d78c0851047b5db8`. CI run 50903480445 on `a059848`: 6/6 jobs passed (Windows 3.12/3.13: 610 passed; Linux 3.12/3.13: 606 passed + 4 Windows-only skipped; lint and full-history secret scan passed). First independent review: two findings fixed (section 16); CI on the fix commit `b735439`: run 50909105868, 6/6 passed |
 | Branch | `feat/subagents` (from `main` at `2cc8dc9`; contains the approved commit `bc15a71` recording the M5 merge) |
-| Reviewer | Independent review on PR #8 (2026-12-21): two findings, fixed in section 16; no merge recommendation yet |
+| Reviewer | Independent review on PR #8 (2026-12-21): two findings, fixed in section 16; merged by the human |
 
 M6 adds three read-only reviewer subagents: `code-reviewer`, `security-reviewer` and
 `qa-engineer`. Each has only Read, Grep and Glob. They review a **scoped review

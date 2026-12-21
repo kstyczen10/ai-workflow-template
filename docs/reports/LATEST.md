@@ -1,7 +1,7 @@
 # Latest Milestone: M6 Specialized AI Subagents
 
 - Date: 2026-12-21
-- Status: Implementation and decisions approved (2026-12-21). PR #8 (https://github.com/kstyczen10/ai-workflow-template/pull/8), commit `a059848233e0a9ecdbc3dfd0d78c0851047b5db8`. CI run 50903480445 on `a059848`: 6/6 jobs passed (Windows 3.12/3.13: 610 passed; Linux 3.12/3.13: 606 passed + 4 Windows-only skipped; lint and full-history secret scan passed). First independent review on PR #8: two findings (high: noncanonical or external `--context`/`--approve` paths; medium: staged deletion recreated untracked missing from the diff), fixed with 17 regression tests (M6 report, section 16); CI on the fix commit: pending. Merge: human only.
+- Status: Merged by the human (PR #8, squash commit `7cd1b00` on `main`, 2026-12-21T22:25:26Z, tree identical to the last PR commit `b735439`). CI run 50914079529 on `main`: 6/6 jobs passed (Windows 3.12/3.13: 627 passed; Linux 3.12/3.13: 623 passed + 4 Windows-only skipped; lint and full-history secret scan passed). Last PR commit `b735439`: CI run 50909105868, 6/6 passed (same counts). M7 is being planned (`feat/commits-semver`; plan and Spec 001 not approved yet).
 - Full report: [M6-subagents.md](M6-subagents.md)
 - Previous: [M5-spec-workflow.md](M5-spec-workflow.md). M5 is merged (PR #7, `2cc8dc9`); CI run 50878825635 on `main`: 6/6.
 
@@ -34,6 +34,6 @@
 
 ## Awaiting human approval
 
-1. Independent review of the M6 pull request; merge is human only. M7 is not started.
+1. Approval of the M7 plan, its decisions and Spec 001 (H1).
 2. Decided: `.claude/review/` stays; prompt-based packet scope is accepted for M6, and the lack of technical read isolation stays documented.
 3. Carried over: the M5 manual scenarios; owner steps (enable private vulnerability reporting; delete scratch folders).

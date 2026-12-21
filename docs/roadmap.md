@@ -25,8 +25,8 @@ In addition to its own acceptance criteria, every milestone must:
 | M3 Permissions | Done (PR #5 merged); some live scenarios NOT VERIFIED (see M3 report) |
 | M4 Hooks | Done (PR #6 merged; CI on `main` passed) |
 | M5 Spec-Driven workflow and skills | Done (PR #7 merged; CI on `main` passed) |
-| M6 Subagents | In review (pull request open) |
-| M7 Demo application `releasenote` | Planned |
+| M6 Subagents | Done (PR #8 merged; CI on `main` passed) |
+| M7 Demo application `releasenote` | Planning (plan and Spec 001 awaiting approval) |
 | M8 Docker | Planned |
 | M9 Optional MCP and adoption guide | Planned |
 | M10 Release v1.0.0 | Planned |
