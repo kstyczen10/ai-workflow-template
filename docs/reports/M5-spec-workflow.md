@@ -6,7 +6,7 @@
 |---|---|
 | Milestone | M5 Spec-Driven workflow and skills |
 | Date | 2026-12-21 |
-| Status | Review fixes for PR #7 (section 16); CI on the fix commit pending; not merged. Before the review: CI run 50703588355 on `ac7c82c`: 6/6 jobs passed (Windows 3.12/3.13: 452 passed; Linux 3.12/3.13: 448 passed + 4 Windows-only skipped) |
+| Status | Review fixes for PR #7 (section 16); CI run 50747916519 on `81d7ca7`: 6/6 jobs passed (Windows 3.12/3.13: 518 passed; Linux 3.12/3.13: 514 passed + 4 Windows-only skipped); not merged. Before the review: CI run 50703588355 on `ac7c82c`: 6/6 jobs passed (Windows 3.12/3.13: 452 passed; Linux 3.12/3.13: 448 passed + 4 Windows-only skipped) |
 | Branch | `feat/spec-workflow` (from `main` at `3a2d605`) |
 | Reviewer | Pending human review |
 
@@ -232,7 +232,7 @@ Run them in an isolated clone without a remote. Use an interactive session
 | M3 and M4 controls preserved | Met | Hash test minus approved additions; hook tests unchanged; live block |
 | Permission rules verified in an isolated `acceptEdits` session | Met | Section 7.2 with control copy |
 | Skill shell setting limits documented | Met | Security model gap 13; ADR-0011 |
-| Gates pass; CI green | Met before the review; pending for the fixes | Local gates (section 16); CI run 50703588355, 6/6; CI on the fix commit pending |
+| Gates pass; CI green | Met | Local gates (section 16); CI run 50703588355, 6/6; after the fixes CI run 50747916519, 6/6 |
 
 ## 13. Git status
 
@@ -280,6 +280,7 @@ Verification (local, Windows, 2026-12-21):
 | Mutations (16, scratch copy) | All caught. Preflight: protected check skipped (12 failed), rename old path ignored (1), untracked not collected (19), staged not collected (4), detached HEAD allowed (1), base name not validated (6, after adding the pre-Git test; it first survived), sensitive not checked (10), content commands allowed (1), SKILL reads a diff before the preflight (1). Validator: empty approved spec (1), uncovered REQ (1), AC of another REQ (1), empty `Done` tasks (1), approval record unchecked (2), Drafts required to be complete (1) | [Verified] |
 | M3 `permissions` block | Unchanged (hash test minus the two approved M5 additions) | [Verified] |
 | M4 hooks | Unchanged; the preflight imports the hook rules read-only | [Verified] |
+| CI, GitHub Actions run 50747916519 on `81d7ca7` | 6/6 jobs passed (Windows 3.12/3.13: 518 passed; Linux 3.12/3.13: 514 passed + 4 Windows-only skipped); lint and secret scan passed | [Verified] |
 
 Live skill scenarios (section 7.3). Isolated clones of the working tree, with no
 Git remote and dummy files only, nested `claude -p`, `acceptEdits`, Windows,
