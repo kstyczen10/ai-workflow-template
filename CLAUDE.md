@@ -22,7 +22,11 @@ specific to Claude Code; do not duplicate shared rules here.
   subagents, MCP), verify its format against the official documentation and record the
   source in the milestone report. Permission rules live in `.claude/settings.json`
   (`/permissions` lists them); hooks in `.claude/hooks/` (`/hooks` lists them, see
-  `docs/security-model.md`); skills, subagents and MCP are not configured yet.
+  `docs/security-model.md`); skills in `.claude/skills/` (`/skills` lists them:
+  `/write-spec`, `/write-adr`, `/prepare-pr`, see `docs/workflow.md`); subagents
+  and MCP are not configured yet.
+- Skills write files only outside plan mode; leave plan mode with `ExitPlanMode`
+  so the human can switch modes. Recommended modes: `docs/workflow.md`.
 - A permission prompt or denial is a boundary, not an obstacle: never work around it
   with another tool, shell or script.
 - Run the commands in `AGENTS.md` yourself and report their real output.

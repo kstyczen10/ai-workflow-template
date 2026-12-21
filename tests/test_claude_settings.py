@@ -34,7 +34,8 @@ def test_schema_reference(settings: dict) -> None:
 
 
 def test_only_expected_keys(settings: dict, permissions: dict) -> None:
-    assert set(settings) == {"$schema", "permissions", "hooks"}  # hooks: M4
+    # hooks: M4; disableSkillShellExecution: M5 (decision D3b)
+    assert set(settings) == {"$schema", "permissions", "hooks", "disableSkillShellExecution"}
     assert set(permissions) == {"disableBypassPermissionsMode", "allow", "ask", "deny"}
 
 
@@ -144,3 +145,15 @@ def test_local_settings_are_gitignored() -> None:
     ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert ".claude/settings.local.json" in ignored
     assert "CLAUDE.local.md" in ignored
+
+
+def test_skill_shell_execution_disabled(settings: dict) -> None:
+    """Skill `!` injection runs without prompts and without PreToolUse hooks (M5)."""
+    assert settings["disableSkillShellExecution"] is True
+
+
+@pytest.mark.parametrize("rule", ["Bash(rm *)", "Bash(rmdir *)"])
+def test_plain_removal_prompts_even_in_accept_edits(permissions: dict, rule: str) -> None:
+    """acceptEdits auto-approves rm/rmdir; an ask rule is never auto-approved (M5)."""
+    assert rule in permissions["ask"]
+    assert "Bash(rm -rf *)" in permissions["deny"]

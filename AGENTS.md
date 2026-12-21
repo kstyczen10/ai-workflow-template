@@ -15,8 +15,8 @@ built milestone by milestone and demonstrated on a small demo package,
 
 1. Read [docs/reports/LATEST.md](docs/reports/LATEST.md): current milestone, status, open items.
 2. Read the current milestone section in [docs/roadmap.md](docs/roadmap.md): scope and acceptance criteria.
-3. If a spec exists for the task (`specs/NNN-name/`, from M5), read its `tasks.md` and continue
-   from the first unchecked task.
+3. If a spec exists for the task (`specs/NNN-name/`), read its `tasks.md` and continue
+   from the first unchecked task. New features follow [docs/workflow.md](docs/workflow.md).
 4. Check `git status` and `git log --oneline -5` before changing anything.
 5. Read other documents only when the task needs them (see the index below).
 
@@ -29,6 +29,9 @@ Do not start a milestone or task that the human has not approved.
 | Know current status and open items | [docs/reports/LATEST.md](docs/reports/LATEST.md) |
 | Know milestone scope and acceptance criteria | [docs/roadmap.md](docs/roadmap.md) |
 | Check requirements | [docs/requirements.md](docs/requirements.md) |
+| Follow the spec-to-PR workflow and approval points | [docs/workflow.md](docs/workflow.md) |
+| Write or resume a spec (`specs/NNN-name/`) | [specs/README.md](specs/README.md) |
+| Write an ADR | [docs/adr/TEMPLATE.md](docs/adr/TEMPLATE.md) |
 | Understand structure and agent roles | [docs/architecture.md](docs/architecture.md) |
 | Understand permissions and security limits | [docs/security-model.md](docs/security-model.md) |
 | Know why something was decided | [docs/adr/](docs/adr/) |

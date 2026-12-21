@@ -29,12 +29,17 @@ written for both the `Bash` and the `PowerShell` tools.
 | List | Purpose | Examples |
 |---|---|---|
 | `allow` | Routine, read-only or project-local commands run without a prompt | `uv run --locked pytest *`, `uv run --locked ruff check *`, `git status *`, `git diff *` |
-| `ask` | State-changing or outward-facing actions always prompt | `git commit *`, `git push *`, `gh pr create *`, `gh api *`, `uv add *`, `WebFetch`, edits to `.claude/**`, `.github/**`, `pyproject.toml`, `AGENTS.md` |
+| `ask` | State-changing or outward-facing actions always prompt | `git commit *`, `git push *`, `gh pr create *`, `gh api *`, `uv add *`, `rm *` and `rmdir *` (M5, so `acceptEdits` mode does not auto-approve them), `WebFetch`, edits to `.claude/**`, `.github/**`, `pyproject.toml`, `AGENTS.md` |
 | `deny` | Never allowed | `gh pr merge *`, `git push --force *`, `git reset --hard *`, `git clean *`, `git config *`, `rm -rf *`, `Remove-Item *` (any PowerShell deletion), `curl *`, `wget *`, `Invoke-WebRequest *`, reading `.env*`, keys, `secrets/`, `~/.ssh`, `~/.aws` |
 
 `disableBypassPermissionsMode` is set to `"disable"`, so `bypassPermissions` mode
 (and `--dangerously-skip-permissions`) cannot be used in this project. No
-`defaultMode` is set, so each user's own mode applies.
+`defaultMode` is set, so each user's own mode applies; recommended modes are in
+[workflow.md](workflow.md).
+
+`disableSkillShellExecution` is `true` (M5): `` !`command` `` lines in skills are
+replaced with a notice instead of being run. Such commands would otherwise run
+while the skill loads, without a prompt and without PreToolUse hooks.
 
 ### How rules are evaluated (documented behaviour)
 
@@ -142,6 +147,23 @@ are partly covered by the guard hooks above, which are themselves best effort:
     `Z:`) or a reparse point that leads to a network share looks like a local path, so
     its lookup can still reach the remote host. The shell guard does not inspect UNC
     paths in commands.
+13. **Skill shell execution (M5).** `disableSkillShellExecution` in the project
+    settings sits below local, command-line and managed settings: a user's `.claude/settings.local.json`
+    or a command-line `--settings` value overrides it, because the highest level
+    that sets a key wins. Only managed settings enforce it. It does not affect
+    bundled or managed skills. Verified live in M5: with the setting, an injected
+    `echo` was replaced by the policy notice; without it, or with `false` in
+    `.claude/settings.local.json`, it ran, and `guard_shell` did not see it.
+    Injected commands still pass the permission rules (a deny aborts them), but
+    PreToolUse hooks never see them; the
+    `PreSkillShellCommand` hook event could inspect them but is not configured.
+    Project skills are kept free of injection and of `allowed-tools` by
+    `tests/framework/test_skills.py`, which cannot see personal or plugin skills.
+14. **`acceptEdits` mode (M5).** File edits inside the project run without a
+    prompt; the documentation adds `mkdir`, `touch`, `mv`, `cp` and `sed` on project
+    paths (in the M5 live check on Windows, `mv` still required approval). `rm` and
+    `rmdir` prompt because of the M5 ask rules (verified live). Overwrites by
+    auto-approved commands are recoverable only for files tracked by Git.
 
 ## Verifying the policy
 

@@ -6,7 +6,7 @@
 |---|---|
 | Milestone | M4 Hooks |
 | Date | 2026-12-20 |
-| Status | PR #6 open; first review fixes in `28f9497` (section 16), second review fixes in section 17; final CI recorded in section 17; not merged |
+| Status | Merged by the human (PR #6, squash commit `3a2d605` on `main`; CI on `main` passed). Review fixes in `28f9497` (section 16) and `19d7338` (section 17); CI run 50694770447: 6/6 jobs passed. *Status updated in M5 (2026-12-21) to record the merge.* |
 | Branch | `feat/hooks` (from `main` at `7dccf90`) |
 | Reviewer | Pending human review |
 
@@ -314,7 +314,7 @@ Verification (local, Windows, 2026-12-21):
 | Full suite, Python 3.12 and 3.13 | 390 passed (341 hook tests); coverage 100% | [Verified] |
 | Ruff check and format, `uv lock --check`, pre-commit, settings schema | Pass | [Verified] |
 | M3 `permissions` and `.claude/settings.json` | Unchanged since `0c4e91a` (hash test) | [Verified] |
-| CI on the pushed commit | Recorded below after the run | Pending |
+| CI run 50694770447 on `19d7338` | 6/6 jobs passed. Windows 3.12 and 3.13: 390 passed. Linux 3.12 and 3.13: 386 passed, 4 Windows-only tests skipped (3 junction, 1 drive-relative). The POSIX link-plus-`..` tests ran on Linux. | [Verified] |
 
 Remaining manual checks (NOT VERIFIED):
 - hooks live on Linux;
