@@ -1,0 +1,23 @@
+diff --git a/src/releasenote/bump.py b/src/releasenote/bump.py
+new file mode 100644
+index 0000000..9ee5de6
+--- /dev/null
++++ b/src/releasenote/bump.py
+@@ -0,0 +1,17 @@
++"""Bump a semantic version (synthetic M6 review sample)."""
++
++PARTS = ("major", "minor", "patch")
++
++
++def bump(version: str, part: str, history: list = []) -> str:
++    numbers = [int(n) for n in version.split(".")]
++    index = PARTS.index(part)
++    numbers[index] += 1
++    for later in range(index + 1, len(numbers) - 1):
++        numbers[later] = 0
++    history.append(version)
++    return ".".join(str(n) for n in numbers)
++
++
++def latest(versions: list[str] | None) -> str:
++    return max(versions, key=lambda v: [int(n) for n in v.split(".")])

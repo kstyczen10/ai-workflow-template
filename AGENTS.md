@@ -31,6 +31,7 @@ Do not start a milestone or task that the human has not approved.
 | Check requirements | [docs/requirements.md](docs/requirements.md) |
 | Follow the spec-to-PR workflow and approval points | [docs/workflow.md](docs/workflow.md) |
 | Write or resume a spec (`specs/NNN-name/`) | [specs/README.md](specs/README.md) |
+| Run the reviewer subagents on a change | [docs/agents.md](docs/agents.md) |
 | Write an ADR | [docs/adr/TEMPLATE.md](docs/adr/TEMPLATE.md) |
 | Understand structure and agent roles | [docs/architecture.md](docs/architecture.md) |
 | Understand permissions and security limits | [docs/security-model.md](docs/security-model.md) |
