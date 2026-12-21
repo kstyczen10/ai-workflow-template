@@ -352,6 +352,7 @@ Verification (local, Windows, 2026-12-21):
 | Mutation: probe without `O_NOFOLLOW` | Survives. It is equivalent here: Windows has no `O_NOFOLLOW`, links are rejected by `lstat` before the probe, and the probe's identity check rejects a followed link (direct test) | Explained |
 | M3 `permissions` block and M4 hooks | Unchanged (hash test, hook tests) | [Verified] |
 | Live skill runs with the new preflight | Not repeated | NOT VERIFIED |
+| CI run 50871926828 on `e26cbee` | Lint, secret scan and Windows 3.12/3.13 (532 passed) passed. Linux 3.12 and 3.13: 1 failed, 527 passed, 4 skipped. The safety test recorded every `os.read` call, and on POSIX `subprocess` reads its pipes with `os.read` (up to 50000 bytes), so the "at most 8000 bytes" assertion failed on pipe reads, not on the probe. Fixed by recording reads only on descriptors the probe opened; the assertion is unchanged and still fails when the probe reads the whole file (mutation re-run). | Failed, test fixed |
 
 Remaining limits:
 - Binary detection is a heuristic: a NUL byte in the first 8000 bytes, or Git's

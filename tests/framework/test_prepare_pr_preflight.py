@@ -260,12 +260,17 @@ def test_only_metadata_commands_and_bounded_probe(
             opened.append(os.fspath(file))
         return real[2](file, *rest, **kwargs)
 
+    probe_descriptors: set[int] = set()
+
     def record_os_open(file, flags, *rest, **kwargs):
         raw_opened.append((os.fspath(file), flags))
-        return real[3](file, flags, *rest, **kwargs)
+        descriptor = real[3](file, flags, *rest, **kwargs)
+        probe_descriptors.add(descriptor)
+        return descriptor
 
     def record_os_read(descriptor, size):
-        reads.append(size)
+        if descriptor in probe_descriptors:  # subprocess pipes also use os.read on POSIX
+            reads.append(size)
         return real[4](descriptor, size)
 
     monkeypatch.setattr(preflight.subprocess, "run", record_run)
