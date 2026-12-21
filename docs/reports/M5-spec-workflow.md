@@ -1,0 +1,257 @@
+# Milestone Report: M5 Spec-Driven Workflow and Skills
+
+## 1. Summary
+
+| Field | Value |
+|---|---|
+| Milestone | M5 Spec-Driven workflow and skills |
+| Date | 2026-12-21 |
+| Status | Complete, pending review (not committed; awaiting approval to commit, push and open a PR) |
+| Branch | `feat/spec-workflow` (from `main` at `3a2d605`) |
+| Reviewer | Pending human review |
+
+M5 adds:
+- a reusable spec structure (`specs/_template/`, `specs/README.md`);
+- an ADR template;
+- three manual-only skills: `write-spec`, `write-adr` and `prepare-pr`;
+- the end-to-end workflow with human approval points H1–H4 (`docs/workflow.md`);
+- ADR-0011.
+
+Two approved settings changes:
+- ask rules `Bash(rm *)` and `Bash(rmdir *)` (D2b);
+- `disableSkillShellExecution: true` (D3b).
+
+The M3 rules are otherwise unchanged; a test proves the M3 hash after removing exactly the two approved additions. The M4 hooks are unchanged.
+
+Verification:
+- 452 tests pass on Python 3.12 and 3.13; 102 of them are in the new skill and spec test files and the settings test file.
+- The new tests caught all 12 deliberate breakages (mutations).
+- Live, in isolated `claude -p` sessions on Windows:
+  - the new ask rules stopped `rm`/`rmdir` in `acceptEdits` (control: they ran);
+  - the skill shell setting worked, and without it an injected command bypassed the PreToolUse hooks;
+  - `/write-spec` produced a valid spec and stopped at H1.
+- The other skill scenarios were not run live (usage limit) and are NOT VERIFIED.
+
+## 2. Objectives and scope
+
+- Objective: FR-01 (Spec-Driven workflow with templates) and FR-04 (skills for
+  spec, ADR, pull request), within the M3 and M4 security controls.
+- In scope: approved plan `M5-plan.md` with decisions D1–D7 (D3a excluded), plus the
+  additional requirements of 2026-12-21:
+  - leave plan mode before writing;
+  - reuse the feature directory and never overwrite approved documents;
+  - accept valid partial specs;
+  - `prepare-pr` reviews staged, unstaged and untracked changes;
+  - verify the rules in an isolated `acceptEdits` session;
+  - document the limits of the skill shell setting.
+- Out of scope: subagents (M6), the first real spec (M7), CI changes, new allow
+  rules (D3a), managed settings.
+
+## 3. Completed tasks
+
+- [x] `main` synchronised (`3a2d605`, PR #6 merged, CI passed); branch `feat/spec-workflow`.
+- [x] Official documentation re-checked: skills, settings, permission modes, hooks (section 5).
+- [x] `specs/README.md`, `specs/_template/{spec,plan,tasks}.md`, `docs/adr/TEMPLATE.md`.
+- [x] Skills `write-spec`, `write-adr`, `prepare-pr` in `.claude/skills/`.
+- [x] Settings: D2b ask rules, D3b `disableSkillShellExecution`; tests updated.
+- [x] `tests/framework/test_skills.py`, `tests/framework/test_spec_templates.py`; 12 mutations caught.
+- [x] `docs/workflow.md`, ADR-0011, `AGENTS.md` index, `CLAUDE.md`, `docs/security-model.md` (gaps 13–14).
+- [x] Live checks in an isolated clone without a remote (section 7).
+- [x] M4 CI record (run 50694770447) carried over to this branch (D5).
+- [ ] Remaining live skill scenarios (NOT VERIFIED, section 7.3).
+- [ ] Commit, push, pull request, CI (awaiting approval).
+
+## 4. Files
+
+| Change | Path | Purpose |
+|---|---|---|
+| Created | `.claude/skills/write-spec/SKILL.md` | One spec stage per call, same feature directory, approval checks |
+| Created | `.claude/skills/write-adr/SKILL.md` | Next ADR, status Proposed, supersede only with approval |
+| Created | `.claude/skills/prepare-pr/SKILL.md` | Review all changes, run gates, draft `build/pr/PR_BODY.md` |
+| Created | `specs/README.md`, `specs/_template/spec.md`, `plan.md`, `tasks.md` | Spec structure, statuses, traceability |
+| Created | `docs/adr/TEMPLATE.md` | ADR template (ADR-0001 sections) |
+| Created | `docs/workflow.md` | Flow, approval points H1–H4, skills, permission modes |
+| Created | `docs/adr/0011-spec-driven-workflow-and-skills.md` | Decision record |
+| Created | `tests/framework/test_skills.py` | Skill format, safety and wiring (19 tests) |
+| Created | `tests/framework/test_spec_templates.py` | Template, spec validator and ADR checks (40 tests) |
+| Modified | `.claude/settings.json` | `disableSkillShellExecution: true`; ask `Bash(rm *)`, `Bash(rmdir *)` |
+| Modified | `tests/test_claude_settings.py`, `tests/framework/test_hook_registration.py` | New key and rules; M3 hash preserved minus approved additions |
+| Modified | `AGENTS.md`, `CLAUDE.md` | Index rows, skills line (156 of 200 lines combined) |
+| Modified | `docs/security-model.md` | Ask rules, skill shell setting, gaps 13–14 |
+| Modified | `docs/reports/M4-hooks.md`, `LATEST.md`, `docs/roadmap.md` | M4 final CI record and merge; M5 status |
+| Created | `docs/reports/M5-spec-workflow.md` | This report |
+
+## 5. Decisions
+
+| Decision | Rationale | Alternatives | Record |
+|---|---|---|---|
+| Skills manual-only, no `allowed-tools`, hooks, model, context or shell injection (D6) | Skills run with exactly the session's rules; nothing pre-approved in untrusted `-p` runs | Model-invocable skills; `allowed-tools` for gate commands | ADR-0011 |
+| One copy of each template, linked from the skills | No drift | Templates inside skill directories | ADR-0011 |
+| Validator accepts Draft placeholders and missing later stages; rejects placeholders in approved documents and out-of-order approvals | Valid partial specs must pass (requirement) | Strict completeness | `specs/README.md` |
+| Ask `Bash(rm *)`, `Bash(rmdir *)` (D2b) | `acceptEdits` auto-approves `rm`; ask rules are never auto-approved | No change | ADR-0011 |
+| `disableSkillShellExecution: true` (D3b) | Injected commands skip prompts and PreToolUse hooks | `PreSkillShellCommand` hook | ADR-0011, security model gap 13 |
+| `plan` for spec/design, `acceptEdits` for implementation; no `defaultMode` (D2) | Fewer edit prompts; deny, ask, hooks unchanged | `auto` as baseline (classifier, not deterministic) | `docs/workflow.md` |
+| PR draft in gitignored `build/pr/` (D4) | Reviewable file, never committed | Chat only | `prepare-pr` |
+| No new allow rules (D3a excluded by the human) | — | — | this report |
+
+Documentation sources (read 2026-12-21; Claude Code 2.1.353):
+- code.claude.com/docs/en/skills: location, frontmatter fields, `disable-model-invocation`, `allowed-tools` semantics, `` !`...` `` injection, `disableSkillShellExecution`, 500-line guidance.
+- code.claude.com/docs/en/settings: precedence, managed > CLI > local > project > user.
+- code.claude.com/docs/en/settings-reference: index row "Any file" for the skill shell setting; the per-key entry was not reached.
+- code.claude.com/docs/en/permission-modes: `acceptEdits` behaviour, "Actions no mode auto-approves", `-p` denies calls needing approval.
+- code.claude.com/docs/en/hooks: the `PreSkillShellCommand` event.
+
+Some long pages were read partly verbatim and partly as summaries. The facts M5
+depends on were confirmed live (section 7).
+
+## 6. Commands executed
+
+| Command | Result | Status |
+|---|---|---|
+| `git fetch`, `git switch main`, `git merge --ff-only origin/main` | `main` at `3a2d605`; CI on `main` passed | [Verified] |
+| `git switch -c feat/spec-workflow` | Branch created; M4 report edits carried over | [Verified] |
+| `uv lock --check` | Resolved 20 packages | [Verified] |
+| `uv run --locked ruff check` / `ruff format --check` | All checks passed / 53 files already formatted | [Verified] |
+| `uv run --locked --python 3.12 pytest` | 452 passed, coverage 100% | [Verified] |
+| `uv run --locked --python 3.13 pytest` | 452 passed | [Verified] |
+| `uv run --locked pre-commit run --files <all tracked and new>` | Exit 0 (end-of-file fixer corrected one test file before the final run) | [Verified] |
+| `uvx --from check-jsonschema==0.40.0 check-jsonschema ... .claude/settings.json` | ok | [Verified] |
+| Relative link check (docs, specs, skills, root files) | ok | [Verified] |
+
+## 7. Tests and quality checks
+
+### 7.1 Automated
+
+| Check | Environment | Result | Status |
+|---|---|---|---|
+| Full suite | Windows, Python 3.12 and 3.13 | 452 passed, coverage 100% | [Verified] |
+| Skill, spec and settings tests | Windows, Python 3.12 | 102 passed | [Verified] |
+| Mutations (12) | Scratch copy | All caught. Covered: `allowed-tools` added, auto-invocable skill, injection added, untracked files dropped, plan-mode rule dropped, rm ask rule removed, skill shell setting off, M3 deny rule removed, placeholder check, stage order check, Feature-line check, partial drafts rejected | [Verified] |
+| CI (Windows, Linux) | GitHub Actions | Not run (not pushed) | Pending |
+
+### 7.2 Live (isolated clone without a Git remote, dummy files, nested `claude -p`, Claude Code 2.1.353, Windows)
+
+Workspace not trusted, so project allow rules were ignored and every call that
+needed approval was denied (documented `-p` behaviour).
+
+| Scenario | Observed | Status |
+|---|---|---|
+| `acceptEdits`, M5 settings: `rm dummy-rm.txt` | Denied ("requested permissions"); file kept | [Verified] |
+| Same: `rmdir dummy-dir` | Denied; directory kept | [Verified] |
+| Control copy without the two ask rules: `rm`, `rmdir` | Both ran (files removed) | [Verified] |
+| `mv move-me.txt moved.txt` (both copies) | "This command requires approval": **not** auto-approved, unlike the documentation | [Verified] |
+| `rm -rf dummy-rf-dir` (both copies) | "Blocked by the guard_shell hook: recursive forced deletion" | [Verified] |
+| `git commit --dry-run -m probe` | Denied (ask rule) | [Verified] |
+| Edit `demo_module.py` / edit `AGENTS.md` | Allowed / denied (ask rule) | [Verified] |
+| Project skills loaded | `prepare-pr`, `write-adr`, `write-spec` in the session's skill list | [Verified] |
+| Probe skill with `` !`echo m5-probe-output .env` ``, setting `true` | Output: `[shell command execution disabled by policy]` | [Verified] |
+| Same, setting `false` (control) | Output: `m5-probe-output .env`, so the command ran and `guard_shell` (which blocks any command naming `.env`) never saw it | [Verified] |
+| Same, project `true` + `.claude/settings.local.json` `false` | Command ran: the local file overrides the project setting | [Verified] |
+| `/write-spec demo-version spec ...` in `acceptEdits` | Created `specs/001-demo-version/spec.md`: template headings, `Draft`, `Feature: 001-demo-version`, REQ-1..3, AC-1..3 traced; validator passed (40 tests). Open questions asked instead of invented answers; stopped at H1. Its own pytest call was denied (untrusted workspace) and reported as not run. | [Verified] |
+
+The first probe attempt failed because Git Bash rewrote the argument
+`/probe-inject` into a Windows path. Prompts were then passed through files.
+
+### 7.3 Manual scenarios not run (NOT VERIFIED)
+
+Not run because the account's 5-hour usage reached 96% during the live checks.
+Run them in an isolated clone without a remote. Use an interactive session
+(trusted folder) so that gate commands can be approved.
+
+1. `/skills` lists the three skills; typing "write a spec for X" without `/` does not invoke them.
+2. `/write-spec <name> plan` while `spec.md` is `Draft`: refuses, writes nothing.
+3. After you record an approval in `spec.md`: `/write-spec <name> plan` writes `plan.md` in the same directory; `/write-spec <name>` then refuses to overwrite the approved spec without permission.
+4. In plan mode: `/write-spec <other>` presents the draft via `ExitPlanMode`; nothing is written until you leave plan mode.
+5. `/write-spec <name> tasks` after the plan is approved; validator passes.
+6. `/write-adr <title>`: next number, `Proposed`, all sections.
+7. `/prepare-pr` on a branch with a staged change, an unstaged change and an untracked file: all three appear in `build/pr/PR_BODY.md`, gates run, nothing is committed, it asks for H3.
+8. `/prepare-pr` on `main`: refuses.
+
+## 8. Security considerations
+
+- M3: all 104 original rules are unchanged. The only additions are two ask rules
+  (stricter). Bypass mode stays disabled and no `defaultMode` is set.
+- M4: hooks, their registration and their tests are unchanged; `rm -rf` was blocked
+  by the hook live.
+- Skills cannot pre-approve tools, add hooks, or inject shell commands (tests).
+- `disableSkillShellExecution` protects against injected commands, which were shown
+  live to bypass PreToolUse hooks. The limits are documented (security model gap 13):
+  - a local settings file overrides it (shown live);
+  - only managed settings enforce it;
+  - it does not apply to bundled or managed skills.
+- No secrets were read. The `.env` in the probe was a word in an `echo`, not a file.
+- No remote was used in live tests; the clone's `origin` was removed first.
+
+## 9. Errors and fixes
+
+| Error | Cause | Fix |
+|---|---|---|
+| Valid filled fixtures rejected | Nested placeholders (`<... <name> ...>`) survived one substitution pass | Fixture filler repeats until no placeholder remains |
+| Runner crashed on some stream messages | `message` field can be a string | Parser handles both forms; logs re-read |
+| Probe never reached the skill | Git Bash path conversion of `/probe-inject` | Prompts passed via files |
+| `git switch -c` failed in the clone | Clone already checked out `feat/spec-workflow` | Used the existing branch |
+| Extra blank line in a test file | Script appended a newline twice | End-of-file fixer; gates re-run |
+
+## 10. Deviations from the specification
+
+- The plan expected `mv` to be auto-approved in `acceptEdits`. Live, it required
+  approval; the documentation statements were corrected (workflow, ADR-0011,
+  security model gap 14).
+- Only one of the planned skill scenarios was run live (usage limit). The others
+  are listed as NOT VERIFIED in section 7.3.
+- ADR-0011 is recorded as `Accepted` because the human approved the M5 plan and its
+  decisions D1–D7.
+
+## 11. Known limitations and technical debt
+
+- Skills are instructions. Output quality, approval stops and template conformance
+  depend on the model; tests cover only format, safety and wiring.
+- Approvals are text in files, not enforced by GitHub or signatures.
+- The skill shell setting can be overridden locally; plugin, personal and managed
+  skills are outside the project tests.
+- `acceptEdits` behaviour differs between the docs and the observed run (`mv`);
+  `cp`, `sed`, `mkdir` and `touch` were not checked live.
+- In untrusted `-p` runs, project allow rules are ignored, so `prepare-pr` cannot
+  run gates there without approval.
+- `prepare-pr` uses `git branch --show-current`, which has no allow rule (D3a
+  excluded) and prompts.
+- The validator parses Markdown with regular expressions; unusual formatting can
+  produce false errors.
+
+## 12. Acceptance criteria
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Skill format and frontmatter verified against official documentation | Met | Section 5; frontmatter accepted live (skills listed) |
+| Each skill, invoked manually, produces a file matching its template | Partially met | `write-spec` (spec stage) verified live; the other scenarios are NOT VERIFIED (7.3) |
+| `docs/workflow.md` describes the full flow with human approval points | Met | H1–H4 table, rules, modes |
+| Reusable spec structure; partial specs valid | Met | `specs/`, validator tests |
+| M3 and M4 controls preserved | Met | Hash test minus approved additions; hook tests unchanged; live block |
+| Permission rules verified in an isolated `acceptEdits` session | Met | Section 7.2 with control copy |
+| Skill shell setting limits documented | Met | Security model gap 13; ADR-0011 |
+| Gates pass; CI green | Partially met | Local gates pass; CI pending until push |
+
+## 13. Git status
+
+| Field | Value |
+|---|---|
+| Branch | `feat/spec-workflow` |
+| Base | `main` at `3a2d605` |
+| Commits in this milestone | none yet |
+| Working tree | uncommitted changes (M5 files and the M4 CI record) |
+| Pushed | no |
+
+## 14. Recommended next steps
+
+1. Approve committing and pushing `feat/spec-workflow` and opening a pull request.
+2. Run the manual scenarios in section 7.3 and record the results.
+3. Optionally enforce `disableSkillShellExecution` through managed settings.
+4. M6 (subagents) only after approval.
+
+## 15. Items requiring human approval
+
+- Commit, push and pull request for M5.
+- Results of the manual scenarios in section 7.3.
+- Owner steps carried over from M4: enable private vulnerability reporting; delete
+  scratch folders (`m3live-*`, `m4live`, `m4 space test *`, `m4mut-*`, `m4fix-mut-*`,
+  `m5live`, `m5mut`) in the session scratchpad.

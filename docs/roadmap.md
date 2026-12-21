@@ -23,8 +23,8 @@ In addition to its own acceptance criteria, every milestone must:
 | M1 Continuous integration | Done (PR #2 merged; CI on `main` passed) |
 | M2 Agent instructions | Done (PR #4 merged); approval-boundary re-check carried over to M3 |
 | M3 Permissions | Done (PR #5 merged); some live scenarios NOT VERIFIED (see M3 report) |
-| M4 Hooks | PR #6 open; fixes for both independent reviews pushed; awaiting re-review |
-| M5 Spec-Driven workflow and skills | Planned |
+| M4 Hooks | Done (PR #6 merged; CI on `main` passed) |
+| M5 Spec-Driven workflow and skills | Implemented on `feat/spec-workflow`; not committed; awaiting approval |
 | M6 Subagents | Planned |
 | M7 Demo application `releasenote` | Planned |
 | M8 Docker | Planned |
@@ -141,9 +141,12 @@ Scope: `specs/_template/`, skills `write-spec`, `write-adr`, `prepare-pr`, `docs
 
 Acceptance criteria:
 
-- [ ] Skill file format and frontmatter verified against official documentation.
-- [ ] Each skill, invoked manually, produces a file matching its template.
-- [ ] `docs/workflow.md` describes the full flow with human approval points.
+- [x] Skill file format and frontmatter verified against official documentation.
+- [ ] Each skill, invoked manually, produces a file matching its template. (Partially:
+  `write-spec` spec stage verified live; other scenarios NOT VERIFIED, see the M5 report.)
+- [x] `docs/workflow.md` describes the full flow with human approval points.
+- [x] Approved additions: ask rules for `rm`/`rmdir` verified live in `acceptEdits`;
+  `disableSkillShellExecution` verified live, limits documented.
 
 ## M6 Subagents
 

@@ -1,54 +1,44 @@
-# Latest Milestone: M4 Hooks
+# Latest Milestone: M5 Spec-Driven Workflow and Skills
 
-- Date: 2026-12-20
-- Status: PR #6 open; fixes for both independent reviews pushed; final CI result in `M4-hooks.md` section 17; not merged
-- Branch: `feat/hooks` (base `main` at `7dccf90`)
-- Full report: [M4-hooks.md](M4-hooks.md)
-- Previous: [M3-permissions.md](M3-permissions.md). M3 is merged (PR #5); CI on `0b04e14` passed (run 50685308006, 6/6); CI on `main` at `7dccf90` passed.
+- Date: 2026-12-21
+- Status: implemented on `feat/spec-workflow` (base `main` at `3a2d605`); not committed; awaiting approval to commit, push and open a pull request
+- Full report: [M5-spec-workflow.md](M5-spec-workflow.md)
+- Previous: [M4-hooks.md](M4-hooks.md). M4 is merged (PR #6, `3a2d605`); CI run 50694770447 on the last PR commit: 6/6; CI on `main` passed.
 
 ## Outcome
 
-- **Hooks:** three, in `.claude/hooks/`, registered in `.claude/settings.json` in exec form (`uv run --offline --no-sync --no-python-downloads --project ${CLAUDE_PROJECT_DIR} python -I <hook>`):
-  - `guard_shell.py` (Bash/PowerShell, fail-closed);
-  - `protect_paths.py` (file tools, fail-closed);
-  - `format_python.py` (fail-open `ruff format`).
-- **Policy:** hooks never return `allow`, and the M3 `permissions` block is unchanged (hash test).
-- **Docs:** ADR-0010; `docs/security-model.md` updated. Hooks are not a sandbox.
+- **Specs:** `specs/README.md` and `specs/_template/{spec,plan,tasks}.md`; one directory per feature (`specs/NNN-name/`); statuses; traceability `REQ-n` / `AC-n` / `T-n`.
+- **Skills:** `write-spec`, `write-adr`, `prepare-pr` in `.claude/skills/`. They are manual-only, use no `allowed-tools`, hooks or shell injection, and never commit, push or open a pull request.
+- **Workflow:** `docs/workflow.md`, with approval points H1 (spec), H2 (plan and ADRs), H3 (commit, push, PR) and H4 (review and merge, human only). Recommended modes: `plan` for spec and design, `acceptEdits` for implementation.
+- **Settings:** ask rules `Bash(rm *)` and `Bash(rmdir *)`; `disableSkillShellExecution: true`. The M3 rules are otherwise unchanged (hash test), and the M4 hooks are unchanged.
+- **Docs:** ADR-0011, ADR template, `AGENTS.md` index, `CLAUDE.md`, security model gaps 13–14.
 
 ## Verified
 
-- Docs: hook registration, input, exit codes and the effect of `onFailure` (official hooks pages).
-- Live probes on Windows:
-  - exec form, `${CLAUDE_PROJECT_DIR}` in `args`, arguments with spaces;
-  - fail-closed for a crash, timeout, missing script or missing executable;
-  - a crash without `onFailure` lets the call through.
-- Live in an isolated repository without a remote, blocked by the hooks (not by M3):
-  - `git -C . push -f`, `git push origin x --force`, `rm -fr`;
-  - PowerShell force push and `Remove-Item`;
-  - `.env` read outside the project, a write under `.git/`.
-- Live: the formatter reformatted a demo file.
-- Tests:
-  - 313 pass on Python 3.12 and 3.13 (264 hook tests, none skipped), plus Ruff, pre-commit, links and the schema (exit 0);
-  - all 15 mutations caught (two only after tests were added; one was equivalent).
-- Registered invocation: about 0.14 s per call; the test enforces < 2 s (also passed on Linux in CI).
-
-## PR #6 review follow-ups (`28f9497` and the second-review commit)
-
-- **Path resolution:** links are now followed before `..` is collapsed, and three forms of each path are checked. Ambiguous paths and resolution failures block (the formatter skips them).
-- **Quoted paths with spaces:** they are checked in shell commands; commit messages stay allowed.
-- **Network paths:** UNC, device and URL paths are rejected before any file system lookup. Mock-based tests show that no lookup happens.
-- **Second review:** the network-lookup mocks are scoped to the hook call (this fixes the Linux CI failure); quoted relative paths with spaces are checked for commands that take file paths (`cat`, `cp`, `Get-Content` and others).
-- **Tests:** 341 hook tests, 390 in total, pass locally on Python 3.12 and 3.13.
-- **Not yet verified:** the POSIX branches of the new tests (pending Linux CI), and the normalise-then-resolve mutation on Linux (NOT VERIFIED).
+- Gates:
+  - 452 tests pass on Python 3.12 and 3.13, coverage 100%;
+  - Ruff, lockfile check, pre-commit, settings schema and links pass;
+  - 12 of 12 mutations caught.
+- Live, isolated clone without a remote, `claude -p`, `acceptEdits`, Windows:
+  - `rm` and `rmdir` were denied by the new ask rules; in the control copy without them, both ran;
+  - `rm -rf` was blocked by the M4 hook;
+  - commit and the `AGENTS.md` edit were denied; the `.py` edit was allowed;
+  - `mv` required approval, which differs from the documentation.
+- Live skill shell setting:
+  - with the setting, an injected `echo` was disabled;
+  - without it, or overridden by `.claude/settings.local.json`, the command ran unseen by PreToolUse hooks.
+- Live `/write-spec`: produced a valid `specs/001-demo-version/spec.md` (Draft) and stopped at H1.
 
 ## NOT VERIFIED
 
-- Hooks live on Linux, or in a fresh `default`-mode session; the `/hooks` listing; the `disableAllHooks` recovery; the review fixes in a live session.
-- M3: the `/permissions` listing; the `gh pr merge --help` and `Remove-Item` rules on their own (hooks now act first).
-- M2: the corrected fresh-session context check.
+- Live skill scenarios: `/skills` listing, plan refusal, overwrite refusal, plan-mode behaviour, `/write-adr`, `/prepare-pr` with staged, unstaged and untracked changes, and `/prepare-pr` on `main`. Not run because the usage limit was reached; steps are in the M5 report, section 7.3.
+- CI for M5 (not pushed).
+- Carried over from M4: hooks live on Linux and in a fresh `default`-mode session; the `/hooks` listing; the `disableAllHooks` recovery.
+- Carried over from M3 and M2: the `/permissions` listing; the `gh pr merge --help`/`Remove-Item` rules on their own; the M2 context check.
 
 ## Awaiting human approval
 
-1. Independent re-review of PR #6; human merge decision.
-2. Merge (human only). Enable private vulnerability reporting; delete scratch repositories.
-3. Then M5.
+1. Commit, push `feat/spec-workflow` and open the M5 pull request.
+2. Run the manual skill scenarios (M5 report, section 7.3).
+3. Merge (human only). Then M6.
+4. Owner steps: enable private vulnerability reporting; delete scratch folders.

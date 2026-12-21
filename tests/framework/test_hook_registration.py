@@ -22,9 +22,11 @@ SETTINGS = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="u
 HOOKS = SETTINGS["hooks"]
 
 # SHA-256 of the canonical JSON of the "permissions" block merged in M3 (PR #5,
-# main at 7dccf90). M4 must not change the permission policy; update this value
-# only together with an approved policy change.
+# main at 7dccf90). Later milestones may only add the approved rules below; the M3
+# rules themselves must stay exactly as merged.
 M3_PERMISSIONS_SHA256 = "9fdcab97063656c27c3d5316a915626ab79134b9ad0e04abf44f8d5156f6ed0e"
+# M5 (decision D2b): stricter ask rules so acceptEdits mode does not auto-approve rm.
+APPROVED_ADDITIONS = {"ask": ["Bash(rm *)", "Bash(rmdir *)"]}
 
 INVOCATION_PREFIX = [
     "run",
@@ -68,8 +70,13 @@ def registered() -> dict[tuple[str, str], dict]:
     return found
 
 
-def test_permissions_unchanged_since_m3() -> None:
-    canonical = json.dumps(SETTINGS["permissions"], sort_keys=True, separators=(",", ":"))
+def test_m3_permissions_preserved_with_only_approved_additions() -> None:
+    permissions = json.loads(json.dumps(SETTINGS["permissions"]))
+    for kind, rules in APPROVED_ADDITIONS.items():
+        for rule in rules:
+            assert permissions[kind].count(rule) == 1, f"approved {kind} rule missing: {rule}"
+            permissions[kind].remove(rule)
+    canonical = json.dumps(permissions, sort_keys=True, separators=(",", ":"))
     assert hashlib.sha256(canonical.encode()).hexdigest() == M3_PERMISSIONS_SHA256
 
 
