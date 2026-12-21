@@ -6,7 +6,7 @@
 |---|---|
 | Milestone | M5 Spec-Driven workflow and skills |
 | Date | 2026-12-21 |
-| Status | Second review fixes for PR #7 (section 17), CI on the fix commit pending. First review fixes (section 16): CI run 50747916519 on `81d7ca7`: 6/6 jobs passed (Windows 3.12/3.13: 518 passed; Linux 3.12/3.13: 514 passed + 4 Windows-only skipped); not merged. Before the review: CI run 50703588355 on `ac7c82c`: 6/6 jobs passed (Windows 3.12/3.13: 452 passed; Linux 3.12/3.13: 448 passed + 4 Windows-only skipped) |
+| Status | Second review fixes for PR #7 (section 17); CI run 50872948855 on `9871316`: 6/6 jobs passed (Windows 3.12/3.13: 532 passed; Linux 3.12/3.13: 528 passed + 4 Windows-only skipped); not merged. First review fixes (section 16): CI run 50747916519 on `81d7ca7`: 6/6 jobs passed (Windows 3.12/3.13: 518 passed; Linux 3.12/3.13: 514 passed + 4 Windows-only skipped); not merged. Before the review: CI run 50703588355 on `ac7c82c`: 6/6 jobs passed (Windows 3.12/3.13: 452 passed; Linux 3.12/3.13: 448 passed + 4 Windows-only skipped) |
 | Branch | `feat/spec-workflow` (from `main` at `3a2d605`) |
 | Reviewer | Pending human review |
 
@@ -353,6 +353,7 @@ Verification (local, Windows, 2026-12-21):
 | M3 `permissions` block and M4 hooks | Unchanged (hash test, hook tests) | [Verified] |
 | Live skill runs with the new preflight | Not repeated | NOT VERIFIED |
 | CI run 50871926828 on `e26cbee` | Lint, secret scan and Windows 3.12/3.13 (532 passed) passed. Linux 3.12 and 3.13: 1 failed, 527 passed, 4 skipped. The safety test recorded every `os.read` call, and on POSIX `subprocess` reads its pipes with `os.read` (up to 50000 bytes), so the "at most 8000 bytes" assertion failed on pipe reads, not on the probe. Fixed by recording reads only on descriptors the probe opened; the assertion is unchanged and still fails when the probe reads the whole file (mutation re-run). | Failed, test fixed |
+| CI run 50872948855 on `9871316` | 6/6 jobs passed (Windows 3.12/3.13: 532 passed; Linux 3.12/3.13: 528 passed + 4 Windows-only skipped); lint and secret scan passed; the symlink tests ran on Linux too | [Verified] |
 
 Remaining limits:
 - Binary detection is a heuristic: a NUL byte in the first 8000 bytes, or Git's
