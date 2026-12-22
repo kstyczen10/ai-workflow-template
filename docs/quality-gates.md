@@ -20,6 +20,7 @@ their tests in `tests/framework/` on Windows and Linux. Details and limits:
 | Format check | `uv run --locked ruff format --check` |
 | Tests with coverage gate | `uv run --locked pytest` |
 | Tests on a specific Python | `uv run --locked --python 3.13 pytest` |
+| Line and branch coverage, each >= 90% (after a full pytest run) | `uv run --locked python -I scripts/check_coverage.py` |
 | Install the pre-commit hook (once per clone) | `uv run --locked pre-commit install` |
 | Run all pre-commit hooks on all files | `uv run --locked pre-commit run --all-files` |
 
@@ -47,7 +48,7 @@ toolchain into its own cache on first use. No system-wide installation is made.
 | Job | Runs on | Checks |
 |---|---|---|
 | `quality` | Ubuntu | `uv lock --check`, Ruff lint and format, pre-commit hygiene hooks |
-| `test` | `{ubuntu, windows} x {3.12, 3.13}` | Interpreter version, `pytest` with coverage gate |
+| `test` | `{ubuntu, windows} x {3.12, 3.13}` | Interpreter version, `pytest` with coverage gate, separate line and branch coverage check |
 | `secret-scan` | Ubuntu | Gitleaks over the full git history, binary verified by SHA-256 |
 
 Security properties:
@@ -60,12 +61,19 @@ Security properties:
 
 ## Coverage
 
-The threshold (`fail_under = 90` in `pyproject.toml`) applies to the
-`releasenote` package. Branch coverage is enabled, so coverage.py reports one
-combined figure for statements and branches, not two separate percentages.
-The gate is only as meaningful as the tests behind it: tests must assert
-behaviour, not merely execute lines. The current 100% covers a one-statement
-package and says nothing yet about demo or hook behaviour. Hook scripts are outside
+Two gates apply to the `releasenote` package (Spec 001, REQ-9):
+
+- `fail_under = 90` in `pyproject.toml`: coverage.py's combined figure for
+  statements and branches, checked by `pytest` itself.
+- `scripts/check_coverage.py` (M7): line coverage and branch coverage, each at
+  least 90%, from `build/coverage.json` (written by every `pytest --cov` run). It
+  runs in every CI test job after pytest. A missing, malformed or inconsistent
+  report fails with exit code 2 and is never treated as a pass. Run it locally
+  after a full test run; a partial run (`pytest -k`) writes a partial report.
+
+These gates are only as meaningful as the tests behind them: tests must assert
+behaviour, not merely execute lines. Spec 001 targets 100% line and branch
+coverage of `commits.py` and `version.py`. Hook scripts are outside
 the gate's scope; their behaviour is covered by `tests/framework/` (including mutation
 checks recorded in the M4 report).
 

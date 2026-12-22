@@ -58,6 +58,23 @@ Key layout decisions:
 - **MCP is an example file**, not an active `.mcp.json`, so cloning the template
   does not configure any external server.
 
+## Demo application `releasenote`
+
+Built in M7 through specs `001-commits-semver` and `002-changelog-cli`
+([ADR-0003](adr/0003-demo-application-releasenote.md)). The core is pure functions
+with no I/O; only the CLI of Spec 002 reads input and writes output.
+
+| Module | Spec | Purpose |
+|---|---|---|
+| `src/releasenote/commits.py` | 001 | Parse one Conventional Commits message; analyse a list into a release level |
+| `src/releasenote/version.py` | 001 | Parse, format and bump Semantic Versioning versions |
+| `scripts/check_coverage.py` | 001 | Enforce line and branch coverage separately (CI) |
+
+Rules that come from the official specifications and the deliberate restrictions
+of this application are kept apart: see
+[ADR-0013](adr/0013-releasenote-version-and-parsing-policy.md) and the source
+labels in `specs/001-commits-semver/spec.md`.
+
 ## Agent roles
 
 See [ADR-0004](adr/0004-agent-role-model.md). Summary:
