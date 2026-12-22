@@ -9,17 +9,17 @@ This is the final M7 report. It covers Spec 002 in detail. Spec 001 has its own
 |---|---|
 | Milestone | M7 Demo application `releasenote` (Spec 001 and Spec 002) |
 | Date | 2026-12-22 |
-| Status | Complete, pending CI and review; H3 approved on 2026-12-22 |
+| Status | Complete, pending review (H4); H3 approved on 2026-12-22, CI passed |
 | Branch | `feat/changelog-cli` (Spec 002); Spec 001 is merged (pull request #9, `aab3335`) |
-| Reviewer | Three subagents (three rounds); human review pending |
+| Reviewer | Three subagents (three rounds); independent and human review of pull request [#10](https://github.com/kstyczen10/ai-workflow-template/pull/10) pending |
 
 `python -m releasenote` reads commit messages from a file or stdin, computes the next
 SemVer version and writes a Markdown changelog section [Verified]. It uses the standard
 library only and runs no `git` or other process [Verified]. All local gates pass on Windows
 with Python 3.12 and 3.13: 1279 tests passed and 6 skipped on each, and line and branch
 coverage of `releasenote` is 100% [Verified]. The last review round has no critical, high
-or medium findings [Verified]. Linux behaviour and CI for this branch are **NOT VERIFIED**,
-because nothing has been pushed.
+or medium findings [Verified]. CI passed 6/6 jobs on Linux and Windows, including the six
+Linux-only tests [Verified].
 
 ## 2. Objectives and scope
 
@@ -95,8 +95,15 @@ because nothing has been pushed.
 | Line and branch coverage | Windows, 3.12 and 3.13 | 100% / 100% | [Verified] |
 | Mutation checks (scratch copy) | Windows, 3.12 | 77 of 79 caught | [Verified] |
 | Memory for 10 MiB inputs | Windows, 3.12 | highest measured peak 752 MiB (two million short footers) | [Verified] |
-| 6 Linux-only tests (`/dev/full`, descriptors closed at start) | Linux | not run | **NOT VERIFIED** |
-| CI for this branch | GitHub Actions | not run; nothing pushed | **NOT VERIFIED** |
+| CI run 51170732102 on `a7239ab` | GitHub Actions | 6/6 jobs passed | [Verified] |
+| - Linux, Python 3.12 and 3.13 | ubuntu-latest | 1281 passed, 4 skipped, on each; line and branch coverage 100% | [Verified] |
+| - Windows, Python 3.12 and 3.13 | windows-latest | 1279 passed, 6 skipped, on each; line and branch coverage 100% | [Verified] |
+| 6 Linux-only tests (`/dev/full`, descriptors closed at start) | CI, Linux, 3.12 and 3.13 | ran and passed | [Verified] |
+
+Evidence for the Linux-only tests: every job collects 1285 tests. The two Linux logs list
+exactly four skipped tests, all of them Windows-only (junctions and drive-relative paths,
+in `tests/framework/`), and no skipped test in `tests/test_cli.py`. The logs do not list
+passed tests by name.
 
 The two surviving mutants loosen the date pattern. They are equivalent, because
 `date.fromisoformat` rejects the same inputs afterwards.
@@ -191,16 +198,16 @@ was confirmed with check 2, fixed with entities, and confirmed as fixed with che
 | Criterion (roadmap) | Status | Evidence |
 |---|---|---|
 | Standard library only; no runtime dependencies | Met | `dependencies = []`, `tests/test_purity.py` |
-| Coverage >= 90% (line and branch), edge cases tested | Met locally | 100% / 100%; CI pending |
-| Spec, plan, tasks and a pull request reviewed by the subagents | Partially met | reviews done; the Spec 002 pull request is not open yet |
+| Coverage >= 90% (line and branch), edge cases tested | Met locally | 100% / 100%, locally and in CI |
+| Spec, plan, tasks and a pull request reviewed by the subagents | Partially met | reviews done; pull request [#10](https://github.com/kstyczen10/ai-workflow-template/pull/10) is open, independent review pending |
 | No `git` or subprocess; input from a file or stdin | Met | `tests/test_purity.py`, `tests/test_cli.py` |
 
 | Criterion (Spec 002) | Status | Evidence |
 |---|---|---|
 | AC-1 to AC-3, AC-5 to AC-8, AC-10 to AC-13 | Met | test suite [Verified] |
-| AC-4 | Partially met | Windows [Verified]; `/dev/full` and closed descriptors on Linux NOT VERIFIED |
+| AC-4 | Met | Windows, and Linux in CI, including `/dev/full` and closed descriptors [Verified] |
 | AC-9 | Met | test suite and renderer check 5 [Verified] |
-| AC-14 | Partially met | local gates [Verified]; CI NOT VERIFIED |
+| AC-14 | Met | local gates and CI [Verified] |
 | AC-15 | Met | stored reports, `test_m7_review_reports` [Verified] |
 | AC-16 | Partially met | renderer check recorded; independent review of the pull request pending |
 | AC-17 | Met | this report; protected files unchanged [Verified] |
@@ -211,9 +218,12 @@ was confirmed with check 2, fixed with entities, and confirmed as fixed with che
 |---|---|
 | Branch | `feat/changelog-cli` |
 | Base | `main` at `aab3335` |
-| Commits in this milestone | `aab3335` (Spec 001, merged); none yet for Spec 002 |
-| Working tree | uncommitted changes (section 4) |
-| Pushed | no |
+| Commits in this milestone | `aab3335` (Spec 001, merged); `a7239ab` (Spec 002); a documentation commit with these CI results |
+| Working tree | clean after the documentation commit |
+| Pushed | yes; pull request [#10](https://github.com/kstyczen10/ai-workflow-template/pull/10), not merged |
+
+The CI run of the documentation commit cannot be recorded in that commit; it is visible on
+the pull request.
 
 ## 14. Recommended next steps
 

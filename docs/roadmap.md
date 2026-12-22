@@ -26,7 +26,7 @@ In addition to its own acceptance criteria, every milestone must:
 | M4 Hooks | Done (PR #6 merged; CI on `main` passed) |
 | M5 Spec-Driven workflow and skills | Done (PR #7 merged; CI on `main` passed) |
 | M6 Subagents | Done (PR #8 merged; CI on `main` passed) |
-| M7 Demo application `releasenote` | In progress (Spec 001 merged, PR #9, CI on `main` passed; Spec 002 approved at H3, in pull request, awaiting H4) |
+| M7 Demo application `releasenote` | In progress (Spec 001 merged, PR #9, CI on `main` passed; Spec 002 in PR #10, CI passed, awaiting H4) |
 | M8 Docker | Planned |
 | M9 Optional MCP and adoption guide | Planned |
 | M10 Release v1.0.0 | Planned |
