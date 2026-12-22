@@ -17,7 +17,7 @@ Spec 001 is implemented in `src/releasenote/commits.py` (Conventional Commits 1.
 parsing and the release level) and `src/releasenote/version.py` (SemVer 2.0.0 parsing
 and the next version). It uses the standard library only, with pure functions [Verified].
 `scripts/check_coverage.py` enforces line and branch coverage of at least 90% each, now
-also in CI [Verified locally; CI pending]. All gates pass on Python 3.12 and 3.13: 1007
+also in CI [Verified]. All gates pass on Python 3.12 and 3.13: 1007
 tests, line and branch coverage of `releasenote` 100%. 55 of 56 mutants are caught; the
 one survivor is equivalent [Verified]. All three reviewer subagents reviewed four rounds
 of complete packets. Round 1 had one blocking finding, fixed. Rounds 2 to 4 had no
@@ -109,7 +109,7 @@ Unchanged [Verified with `git diff main`]: `.claude/`, `uv.lock`,
 | Coverage `commits.py` / `version.py` | Windows, 3.12 and 3.13 | 130/130 lines, 50/50 branches / 71/71 lines, 34/34 branches | [Verified] |
 | Separate line and branch gate | Windows, 3.12 and 3.13 | 100% / 100% | [Verified] |
 | Mutation checks (scratch copy, final run) | Windows, 3.12 | 55 of 56 caught | [Verified] |
-| CI on the pushed commit, Linux | GitHub Actions | pending at the time of writing; see section 13 | [Assumed] |
+| CI run 51121035977 on `a0a6b9f` | GitHub Actions, Linux and Windows, 3.12 and 3.13 | 6/6 jobs passed; Windows 1007 passed, Linux 1003 passed and 4 skipped; line and branch 100% in every test job | [Verified] |
 
 Mutation history: 33/36 at first (two test gaps fixed: `\d` instead of `[0-9]`,
 booleans accepted), 50/51 after round 2 (one gap fixed: line numbers computed before
@@ -193,7 +193,7 @@ ranges hold 2,121 [Verified]. A test helper overflowed on 10^400 and was rewritt
 | AC-7 to AC-9, AC-16 | `tests/test_version.py` | [Verified] |
 | AC-10 | robustness tests in both files | [Verified] |
 | AC-11 | `tests/test_purity.py` | [Verified] |
-| AC-12 | `tests/framework/test_check_coverage.py`; CI step | [Verified] locally; CI pending |
+| AC-12 | `tests/framework/test_check_coverage.py`; CI step | [Verified], locally and in CI |
 | AC-17 | ADR-0013 Accepted, linked from `docs/architecture.md` | [Verified] |
 | AC-18 | three reports, `test_m7_review_reports` | [Verified] |
 | AC-19 | this report, `LATEST.md`, roadmap | [Verified] |
@@ -201,8 +201,10 @@ ranges hold 2,121 [Verified]. A test helper overflowed on 10^400 and was rewritt
 ## 13. Git status
 
 - Branch `feat/commits-semver`, one commit ahead of `main` (`738b1e9`, the M6 record).
-- Commit, push and pull request against `main` follow this report (H3). Their CI results
-  are pending at the time of writing.
+- Spec 001 is commit `a0a6b9f`, pushed; pull request [#9](https://github.com/kstyczen10/ai-workflow-template/pull/9) against `main` is
+  open and not merged [Verified]. CI run 51121035977 on that commit passed 6/6.
+- A documentation-only commit records these results; its own CI run is reported in the
+  pull request.
 
 ## 14. Recommended next steps
 
