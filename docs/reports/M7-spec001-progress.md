@@ -9,9 +9,9 @@ The final M7 milestone report follows after Spec 002.
 |---|---|
 | Milestone | M7 Demo application `releasenote`, Spec 001 |
 | Date | 2026-12-22 |
-| Status | Complete, pending review (H3 approved 2026-12-22, on condition that the fourth review and the gates pass; both passed) |
-| Branch | `feat/commits-semver` (on top of `738b1e9`) |
-| Reviewer | Pending independent and human review |
+| Status | Complete; merged by the human on 2026-12-22 (pull request #9, squash `aab3335`) |
+| Branch | `feat/commits-semver`, merged into `main` |
+| Reviewer | Independent review recorded on pull request #9 (no merge-blocking findings); merged by the human |
 
 Spec 001 is implemented in `src/releasenote/commits.py` (Conventional Commits 1.0.0
 parsing and the release level) and `src/releasenote/version.py` (SemVer 2.0.0 parsing
@@ -154,7 +154,7 @@ character check first (confirmed by the QA reviewer).
 | 4 | Other breaking spellings: footers and body not asserted; REQ-3 wrongly called `breaking change: y` a footer (medium, QA) | test asserts body and footers; REQ-3 reworded; `BREAKING CHANGE #a` followed by a real breaking footer tested |
 | 4 | Tab after the breaking colon, 0% and whole-number percent untested (low, QA) | tests added |
 | 4 | Decided items still listed as open; `tasks.md` not `Done`; plan rows; a list in `quality-gates.md`; a docstring figure (low/info, code and QA) | corrected |
-| 4 | ADR-0013 item 6 omits the "directly after body text" condition; REQ-7 says `NONE` always returns `None` (low, code) | not changed: accepted wording, human decision (section 15) |
+| 4 | ADR-0013 item 6 omits the "directly after body text" condition; REQ-7 says `NONE` always returns `None` (low, code) | wording clarified after the merge with the human's approval |
 
 Other errors: the reviewer's estimate of 2,110 REQ-12 code points was wrong; the spec
 ranges hold 2,121 [Verified]. A test helper overflowed on 10^400 and was rewritten.
@@ -180,10 +180,8 @@ ranges hold 2,121 [Verified]. A test helper overflowed on 10^400 and was rewritt
 - The fixes made after round 3 were reviewed in round 4. The fixes made after round 4 are
   tests and documents only (no change in `src/` or `scripts/`). They are covered by the
   gates and the mutation run, but no reviewer subagent has seen them.
-- ADR-0013 item 6 says that a malformed breaking footer is "never silently read as body
-  text". Directly after body text it is body text, as REQ-3 and the tests say.
-- REQ-7 says that `NONE` always returns `None`; a directly built version with
-  out-of-range components raises `VersionError` first.
+- Resolved after the merge: the wording of ADR-0013 item 6, REQ-7, REQ-13 and AC-16 now
+  matches the code (the two proposals of code review round 4). No behaviour changed.
 
 ## 12. Acceptance criteria
 
@@ -201,22 +199,23 @@ ranges hold 2,121 [Verified]. A test helper overflowed on 10^400 and was rewritt
 ## 13. Git status
 
 - Branch `feat/commits-semver`, one commit ahead of `main` (`738b1e9`, the M6 record).
-- Spec 001 is commit `a0a6b9f`, pushed; pull request [#9](https://github.com/kstyczen10/ai-workflow-template/pull/9) against `main` is
-  open and not merged [Verified]. CI run 51121035977 on that commit passed 6/6.
-- A documentation-only commit records these results; its own CI run is reported in the
-  pull request.
+- Spec 001 is commit `a0a6b9f`; pull request [#9](https://github.com/kstyczen10/ai-workflow-template/pull/9) against `main`
+  [Verified]. CI run 51121035977 on that commit passed 6/6.
+- The documentation commit `8cf2976` recorded these results; CI run 51121886141 on it
+  passed 6/6 [Verified].
+- Merge [Verified]: squash `aab3335` on `main`, 2026-12-22T17:26:01Z, by the human. Its tree
+  is identical to `8cf2976`. CI run 51122696997 on `main` passed 6/6: 1007 tests on
+  Windows, 1003 passed and 4 skipped (Windows-only) on Linux, line and branch coverage
+  100% in every test job.
+- The independent review on the pull request ran its own standard-library assertions on
+  Linux. It did not repeat the full test suite or the subagent reviews, and says so.
 
 ## 14. Recommended next steps
 
-1. Independent review of the pull request; the human merges.
-2. After merge: Spec 002 (Markdown changelog and CLI), including renderer escaping.
+1. Spec 002 (Markdown changelog and CLI), including renderer escaping: approved at H1 and H2 on
+   2026-12-22; see `specs/002-changelog-cli/`.
 
 ## 15. Items requiring human approval
 
-1. Merge of the Spec 001 pull request (human only), then the start of Spec 002.
-2. ADR-0013 item 6: add the REQ-3 condition (code review round 4, F-1).
-3. REQ-7 and REQ-13: say "for any valid version" and name the check of directly built
-   versions (code review round 4, F-2).
-
-Decided before H3: strict malformed-breaking detection stays; REQ-3 amended; fourth
-review done.
+None open for Spec 001. Strict malformed-breaking detection stays (decided before H3), and
+the wording clarifications were approved after the merge.

@@ -68,12 +68,16 @@ with no I/O; only the CLI of Spec 002 reads input and writes output.
 |---|---|---|
 | `src/releasenote/commits.py` | 001 | Parse one Conventional Commits message; analyse a list into a release level |
 | `src/releasenote/version.py` | 001 | Parse, format and bump Semantic Versioning versions |
+| `src/releasenote/messages.py` | 002 | Decode the input bytes and split them into messages (pure) |
+| `src/releasenote/rendering.py` | 002 | Escape commit text and render the Markdown section (pure) |
+| `src/releasenote/cli.py`, `__main__.py` | 002 | The command: options, reading, clock, diagnostics, writing, exit codes |
 | `scripts/check_coverage.py` | 001 | Enforce line and branch coverage separately (CI) |
 
 Rules that come from the official specifications and the deliberate restrictions
 of this application are kept apart: see
-[ADR-0013](adr/0013-releasenote-version-and-parsing-policy.md) and the source
-labels in `specs/001-commits-semver/spec.md`.
+[ADR-0013](adr/0013-releasenote-version-and-parsing-policy.md) (parsing and versions),
+[ADR-0014](adr/0014-changelog-rendering-and-cli-policy.md) (changelog and command) and
+the source labels in the two specs.
 
 ## Agent roles
 

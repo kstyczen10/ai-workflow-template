@@ -47,6 +47,7 @@ Run after every task, from `AGENTS.md`:
 - 2026-12-22: T-18 done: `docs/reports/M7-spec001-progress.md`, `LATEST.md`, roadmap. Stopped at H3 (commit, push, pull request not approved yet).
 - 2026-12-22: Before H3 the human kept the strict breaking-change detection (ADR-0013 item 6), approved the REQ-3 amendment and asked for a targeted fourth review of the changes made after round 3. REQ-3, AC-5 and plan step 5 amended, three tests added; no parser change.
 - 2026-12-22: T-17 review round 4 (targeted, fresh complete packet, all three subagents): no blocking findings; reports stored. Test gaps and documentation findings fixed, REQ-3 wording on other spellings corrected; no code change. Two wording proposals (REQ-7/REQ-13, ADR-0013 item 6) left for the human. H3 approved on condition that review and gates pass.
+- 2026-12-22: Pull request #9 merged by the human as `aab3335`; CI run 51122696997 on `main` passed 6/6. Wording of REQ-7, REQ-13, AC-16 and ADR-0013 item 6 clarified afterwards; no code change.
 
 ## Approval
 
