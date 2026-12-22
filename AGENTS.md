@@ -53,6 +53,7 @@ Run every tool through uv with the locked environment. Never use bare `pip`.
 | Format check / apply | `uv run --locked ruff format --check` / `uv run --locked ruff format` |
 | Tests with coverage gate | `uv run --locked pytest` |
 | Tests on Python 3.13 | `uv run --locked --python 3.13 pytest` |
+| Line and branch coverage, each >= 90% (after a full pytest run) | `uv run --locked python -I scripts/check_coverage.py` |
 | All pre-commit hooks | `uv run --locked pre-commit run --all-files` |
 | Check the lockfile | `uv lock --check` |
 
@@ -70,7 +71,8 @@ All of these must pass before a change is proposed for commit.
 
 - pytest; tests live in `tests/`. Tests must be deterministic: no network, no clock or
   randomness without control.
-- Coverage of `src/releasenote` must stay at or above 90% (combined statement and branch figure).
+- Coverage of `src/releasenote` must stay at or above 90% for lines and for branches, each
+  measured separately (`scripts/check_coverage.py`; the pytest gate checks the combined figure).
 - Assert behaviour, not just execution. Add tests for edge cases named in specs.
 - Never weaken a test, threshold or check to make a change pass; report the failure instead.
 

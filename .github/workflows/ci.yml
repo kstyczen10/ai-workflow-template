@@ -91,6 +91,9 @@ jobs:
       - name: Run tests with coverage gate
         run: uv run --locked pytest
 
+      - name: Check line and branch coverage separately
+        run: uv run --locked python -I scripts/check_coverage.py build/coverage.json --line 90 --branch 90
+
   secret-scan:
     name: Secret scan (full history)
     runs-on: ubuntu-latest

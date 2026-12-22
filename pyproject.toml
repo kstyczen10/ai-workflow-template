@@ -54,7 +54,14 @@ select = [
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
-addopts = ["-ra", "--strict-markers", "--strict-config", "--cov", "--cov-report=term-missing"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+    "--cov",
+    "--cov-report=term-missing",
+    "--cov-report=json:build/coverage.json", # read by scripts/check_coverage.py (Spec 001)
+]
 
 [tool.coverage.run]
 source = ["releasenote"]

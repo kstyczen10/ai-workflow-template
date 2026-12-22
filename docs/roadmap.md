@@ -25,8 +25,8 @@ In addition to its own acceptance criteria, every milestone must:
 | M3 Permissions | Done (PR #5 merged); some live scenarios NOT VERIFIED (see M3 report) |
 | M4 Hooks | Done (PR #6 merged; CI on `main` passed) |
 | M5 Spec-Driven workflow and skills | Done (PR #7 merged; CI on `main` passed) |
-| M6 Subagents | In review (pull request open) |
-| M7 Demo application `releasenote` | Planned |
+| M6 Subagents | Done (PR #8 merged; CI on `main` passed) |
+| M7 Demo application `releasenote` | In progress (Spec 001 implemented and reviewed, pull request open for human review) |
 | M8 Docker | Planned |
 | M9 Optional MCP and adoption guide | Planned |
 | M10 Release v1.0.0 | Planned |
@@ -169,6 +169,10 @@ Acceptance criteria:
 
 Scope: CLI that parses Conventional Commits, computes the next SemVer version
 and renders a changelog section. Built through specs `001` and `002`.
+
+Progress (2026-12-22): Spec 001 implemented and reviewed, H3 approved, pull request awaiting human review
+([progress report](reports/M7-spec001-progress.md)); Spec 002 not started. The
+criteria below are checked when M7 is complete.
 
 Acceptance criteria:
 
