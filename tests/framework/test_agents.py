@@ -318,10 +318,22 @@ def test_recorded_samples_are_valid_and_sanitized(path: Path) -> None:
 M7_REVIEWS_DIR = ROOT / "docs" / "reports" / "M7-reviews"
 
 
-@pytest.mark.parametrize("spec", ["001"])
+M7_REVIEWED_CODE = {
+    "001": {"src/releasenote/commits.py", "src/releasenote/version.py"},
+    "002": {
+        "src/releasenote/__main__.py",
+        "src/releasenote/cli.py",
+        "src/releasenote/messages.py",
+        "src/releasenote/rendering.py",
+    },
+}
+
+
+@pytest.mark.parametrize("spec", M7_REVIEWED_CODE)
 @pytest.mark.parametrize("agent", AGENT_NAMES)
 def test_m7_review_reports(spec: str, agent: str) -> None:
-    """Spec 001 REQ-15/AC-18: one report per subagent, valid against its packet manifest,
+    """Spec 001 REQ-15/AC-18, Spec 002 REQ-15/AC-15: one report per subagent, valid against
+    its packet manifest,
     complete and sanitised."""
     path = M7_REVIEWS_DIR / f"{spec}-{agent}.md"
     assert path.is_file(), f"missing {path.name}"
@@ -334,7 +346,7 @@ def test_m7_review_reports(spec: str, agent: str) -> None:
     assert packet["coverage"] == "complete" and packet["excluded"] == []
     # abbreviated: sanitize() treats 40 hex characters as a token
     assert re.fullmatch(r"[0-9a-f]{12}", packet["merge_base"]), "manifest has no merge base"
-    assert {"src/releasenote/commits.py", "src/releasenote/version.py"} <= set(packet["changes"])
+    assert M7_REVIEWED_CODE[spec] <= set(packet["changes"])
     assert validate(report, packet) == [], path.name
     assert report.startswith(f"## Review: {agent}\n")
     assert "- Coverage: complete" in report, path.name

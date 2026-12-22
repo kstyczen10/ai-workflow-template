@@ -50,11 +50,16 @@ Deliberate restrictions, stricter than the specifications:
    says it is not a semantic version. The Spec 002 CLI may strip one leading `v`.
 6. **`BREAKING CHANGE` spelling.** Only the upper-case tokens `BREAKING CHANGE` and
    `BREAKING-CHANGE`, with the `: ` separator, mark a breaking change. This is a
-   strict reading of rules 12, 15 and 16. Other spellings are ordinary footers.
+   strict reading of rules 12, 15 and 16. Other spellings do not mark a breaking
+   change: `Breaking-Change: y` and `BREAKING CHANGE #y` are ordinary footers, and
+   `breaking change: y` is not a footer line, so it is body or continuation text.
    A breaking footer with an empty description is rejected (rule 12 requires a
    description). An upper-case breaking token with a colon but without the space is
-   rejected, so that a malformed breaking footer is never silently read as body
-   text. Other malformed tokens are not footers: they are body or continuation text.
+   rejected after a blank line and anywhere inside the footer section, so that a
+   malformed breaking footer is not silently read as text there. Directly after body
+   text, before the footer section, it is body text, like any footer-like line
+   without a blank line before it (item 7). Other malformed tokens are not footers: they
+   are body or continuation text.
    Known limit (Spec 001 code review): other near-miss spellings, such as
    `BREAKING CHANGE : y`, `BREAKING  CHANGE: y` or `BREAKING_CHANGE: y`, are
    knowingly not detected and are read as body or continuation text. The human
@@ -105,10 +110,14 @@ Deliberate restrictions, stricter than the specifications:
 - Each behaviour is deterministic and testable. The tests name the decision they
   cover, and the edge cases in Spec 001 map to these items.
 - Some messages that a lenient tool would accept are rejected or ignored. `analyze`
-  reports them with a reason, so nothing is lost silently.
+  reports each rejected message with a reason. The near-miss spellings of item 6 are
+  not reported.
 - Versions above `999999999` in any component are not supported.
 - Changing any of these decisions needs a new ADR that supersedes this one, and an
   update to Spec 001 (or a later spec).
 - Accepted by Krystian Styczeń on 2026-12-22 at H2 ("I approve H2, the Spec 001
   implementation plan and ADR-0013"), with the clarifications of that message
   included in items 6 and 11 before acceptance.
+- Clarified on 2026-12-22 at the human's request ("Resolve the outstanding documentation
+  clarifications from Spec 001"): the wording of item 6 and of the consequence about
+  rejected messages. No decision and no behaviour changed.

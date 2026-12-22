@@ -89,8 +89,8 @@ Requirements from the official specifications:
 - REQ-7: [SemVer 6, 7, 8; App for `0.y.z` and pre-release bases]
   `next_version(current, level)` returns the next release version:
   - `MAJOR` gives `X+1.0.0`, `MINOR` gives `X.Y+1.0` and `PATCH` gives `X.Y.Z+1`.
-  - `NONE` always returns `None`, even when `current` has a pre-release or build
-    metadata.
+  - `NONE` returns `None` for any valid version, even when `current` has a
+    pre-release or build metadata.
   - [App] When the major version is `0`, `MAJOR` is treated as `MINOR`.
   - [App] For `PATCH`, `MINOR` or `MAJOR`, a current version with a pre-release or
     build metadata raises `VersionError`.
@@ -154,6 +154,9 @@ Requirements of this application:
   - `parse_version` raises `VersionError` for a major, minor or patch number above
     `MAX_COMPONENT`.
   - `next_version` raises `VersionError` when an increment would exceed it.
+  - `next_version` also raises `VersionError`, for every level including `NONE`, if a
+    `Version` built without `parse_version` has a component that is not an integer
+    from 0 to `MAX_COMPONENT`.
   - `parse_version` also raises `VersionError` for input longer than 256 characters.
 - REQ-14: [App, documentation] ADR-0013 records the application-specific decisions,
   separately from the rules of the official specifications:
@@ -291,6 +294,8 @@ Requirements of this application:
   - `1.999999999.0` raises `VersionError` for `MINOR`.
   - `1.2.999999999` raises `VersionError` for `PATCH`.
   - `0.999999999.0` raises `VersionError` for `MAJOR` (treated as `MINOR`).
+  - `Version(1000000000, 0, 0)` and `Version(1, -1, 0)`, built directly, raise
+    `VersionError` for every level.
 - AC-17 (REQ-14): ADR-0013 is accepted at H2. It lists each application decision of
   REQ-14 separately from the official rules it extends or restricts, and the spec,
   plan and `docs/architecture.md` link it.
@@ -349,6 +354,7 @@ Requirements of this application:
 
 ## Approval
 
+- Amended by Krystian Styczeń, 2026-12-22, after the merge: "Resolve the outstanding documentation clarifications from Spec 001." Amended: REQ-7 (`NONE` for any valid version), REQ-13 and AC-16 (directly built versions). The wording now matches the merged code and tests; no behaviour changed.
 - Amended by Krystian Styczeń, 2026-12-22, before H3: "Amend REQ-3 to match the implemented footer validation behaviour." Amended: REQ-3 (a malformed breaking footer is also rejected inside the footer section; which other spellings are footers, found by the fourth review) and AC-5 (the matching examples). The same message keeps the strict detection of ADR-0013 item 6: "Keep strict malformed-breaking detection as documented in ADR-0013. Do not expand the parser scope."
 - Amended by Krystian Styczeń, 2026-12-22, with the H2 approval: "I approve H2, the Spec 001 implementation plan and ADR-0013." Clarifications in the same message: full-string matching for version validation, including rejection of trailing newlines; the coverage checker rejects malformed, inconsistent or missing coverage data; empty breaking-change descriptions and malformed footer tokens clarified and tested; review packet rebuilt and relevant reviews repeated after substantive fixes. Amended: REQ-2 (token start), REQ-3 (empty and malformed breaking footers, malformed tokens), REQ-6 (full-string match), AC-4, AC-5, AC-8 and AC-12; REQ-15 already requires repeated reviews after fixes through the fix-or-decide rule, made explicit in the plan.
 - Approved by Krystian Styczeń, 2026-12-22: "Apply these clarifications to Spec 001. I approve H1 with these changes." The clarifications are: the 0.x policy documented as an application decision; `NONE` returns `None` even for pre-release or build versions; an explicit maximum for numeric components in parsing and increments; malformed body separators rejected and handling of NUL, invalid Unicode and control characters defined; deliberate restrictions documented apart from the official rules; D10 coverage enforced separately in CI; complete, validated and sanitised reports from all three subagents; a separate Spec 001 progress report.
