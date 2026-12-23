@@ -4,7 +4,7 @@ Reusable AI-assisted software engineering framework with agent workflows, skills
 
 [![CI](https://github.com/kstyczen10/ai-workflow-template/actions/workflows/ci.yml/badge.svg)](https://github.com/kstyczen10/ai-workflow-template/actions/workflows/ci.yml)
 
-> **Status:** early development (milestone M7, demo application). See the [roadmap](docs/roadmap.md).
+> **Status:** early development (milestone M8, Docker). See the [roadmap](docs/roadmap.md).
 
 ## What this is
 
@@ -28,7 +28,7 @@ uv run --locked pre-commit install
 
 ## Documentation
 
-- [Using the demo application `releasenote`](docs/releasenote.md)
+- [Using the demo application `releasenote`](docs/releasenote.md), also [in a container](docs/docker.md)
 - [Agent instructions](AGENTS.md) (Claude Code: [CLAUDE.md](CLAUDE.md))
 - [Requirements](docs/requirements.md)
 - [Architecture](docs/architecture.md)

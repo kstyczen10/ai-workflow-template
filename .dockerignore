@@ -1,0 +1,14 @@
+# Allowlist (Spec 003 REQ-4): exclude everything, then allow single files by name.
+# A new module must be added here; tests/test_docker_files.py checks this.
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!docker/build-constraints.txt
+!src/releasenote/__init__.py
+!src/releasenote/__main__.py
+!src/releasenote/cli.py
+!src/releasenote/commits.py
+!src/releasenote/messages.py
+!src/releasenote/rendering.py
+!src/releasenote/version.py

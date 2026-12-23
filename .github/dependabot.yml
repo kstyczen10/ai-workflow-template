@@ -23,6 +23,20 @@ updates:
     commit-message:
       prefix: build
 
+  # Base image of the Dockerfile (tag and digest). Not proposed here (docs/docker.md):
+  # uv, which must equal UV_VERSION in CI, and new minor versions of Python, whose
+  # number is also in a path of the Dockerfile.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*astral-sh/uv"
+      - dependency-name: python
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+    commit-message:
+      prefix: build
+
   # Hook revisions in .pre-commit-config.yaml (frozen SHAs).
   - package-ecosystem: pre-commit
     directory: /

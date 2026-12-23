@@ -9,9 +9,9 @@ This is the final M7 report. It covers Spec 002 in detail. Spec 001 has its own
 |---|---|
 | Milestone | M7 Demo application `releasenote` (Spec 001 and Spec 002) |
 | Date | 2026-12-22 |
-| Status | Complete, pending review (H4); H3 approved on 2026-12-22, CI passed |
-| Branch | `feat/changelog-cli` (Spec 002); Spec 001 is merged (pull request #9, `aab3335`) |
-| Reviewer | Three subagents (three rounds); independent and human review of pull request [#10](https://github.com/kstyczen10/ai-workflow-template/pull/10) pending |
+| Status | Complete; merged by the human on 2026-12-22 (pull request #10, squash `05e32b4`) |
+| Branch | `feat/changelog-cli` (Spec 002, merged); Spec 001 merged before (pull request #9, `aab3335`) |
+| Reviewer | Three subagents (three rounds); independent review recorded on pull request [#10](https://github.com/kstyczen10/ai-workflow-template/pull/10) (no blocking findings); merged by the human |
 
 `python -m releasenote` reads commit messages from a file or stdin, computes the next
 SemVer version and writes a Markdown changelog section [Verified]. It uses the standard
@@ -99,6 +99,8 @@ Linux-only tests [Verified].
 | - Linux, Python 3.12 and 3.13 | ubuntu-latest | 1281 passed, 4 skipped, on each; line and branch coverage 100% | [Verified] |
 | - Windows, Python 3.12 and 3.13 | windows-latest | 1279 passed, 6 skipped, on each; line and branch coverage 100% | [Verified] |
 | 6 Linux-only tests (`/dev/full`, descriptors closed at start) | CI, Linux, 3.12 and 3.13 | ran and passed | [Verified] |
+| CI run 51172931267 on `afa8ce2` (final pull request head) | GitHub Actions | 6/6 jobs passed, same test counts | [Verified] |
+| CI run 51190670606 on `main` at `05e32b4` | GitHub Actions | 6/6 jobs passed, same test counts; line and branch coverage 100% | [Verified] |
 
 Evidence for the Linux-only tests: every job collects 1285 tests. The two Linux logs list
 exactly four skipped tests, all of them Windows-only (junctions and drive-relative paths,
@@ -199,7 +201,7 @@ was confirmed with check 2, fixed with entities, and confirmed as fixed with che
 |---|---|---|
 | Standard library only; no runtime dependencies | Met | `dependencies = []`, `tests/test_purity.py` |
 | Coverage >= 90% (line and branch), edge cases tested | Met locally | 100% / 100%, locally and in CI |
-| Spec, plan, tasks and a pull request reviewed by the subagents | Partially met | reviews done; pull request [#10](https://github.com/kstyczen10/ai-workflow-template/pull/10) is open, independent review pending |
+| Spec, plan, tasks and a pull request reviewed by the subagents | Met | reviews done; pull requests #9 and [#10](https://github.com/kstyczen10/ai-workflow-template/pull/10) merged after independent review |
 | No `git` or subprocess; input from a file or stdin | Met | `tests/test_purity.py`, `tests/test_cli.py` |
 
 | Criterion (Spec 002) | Status | Evidence |
@@ -209,7 +211,7 @@ was confirmed with check 2, fixed with entities, and confirmed as fixed with che
 | AC-9 | Met | test suite and renderer check 5 [Verified] |
 | AC-14 | Met | local gates and CI [Verified] |
 | AC-15 | Met | stored reports, `test_m7_review_reports` [Verified] |
-| AC-16 | Partially met | renderer check recorded; independent review of the pull request pending |
+| AC-16 | Met | renderer check recorded; independent review before the merge [Verified] |
 | AC-17 | Met | this report; protected files unchanged [Verified] |
 
 ## 13. Git status
@@ -218,24 +220,23 @@ was confirmed with check 2, fixed with entities, and confirmed as fixed with che
 |---|---|
 | Branch | `feat/changelog-cli` |
 | Base | `main` at `aab3335` |
-| Commits in this milestone | `aab3335` (Spec 001, merged); `a7239ab` (Spec 002); a documentation commit with these CI results |
-| Working tree | clean after the documentation commit |
-| Pushed | yes; pull request [#10](https://github.com/kstyczen10/ai-workflow-template/pull/10), not merged |
+| Commits in this milestone | `aab3335` (Spec 001, merged); `05e32b4` (Spec 002, squash of `a7239ab` and `afa8ce2`) |
+| Working tree | clean at the merge |
+| Pushed | yes; pull request [#10](https://github.com/kstyczen10/ai-workflow-template/pull/10), merged 2026-12-22T22:49:54Z by the human |
 
-The CI run of the documentation commit cannot be recorded in that commit; it is visible on
-the pull request.
+The tree of `05e32b4` is identical to `afa8ce2` [Verified]. The independent review ran its own
+23 assertions on Linux with Python 3.12; it did not repeat the full test suite or the
+renderer check, and says so.
 
 ## 14. Recommended next steps
 
-1. Independent review and merge by the human (H4).
-2. M8 Docker, only after separate approval, including the memory consideration of
+1. M8 Docker, only after separate approval, including the memory consideration of
    section 11.
 
 ## 15. Items requiring human approval
 
 - [x] H3 (approved 2026-12-22): commit, push and pull request for Spec 002, and the REQ-2
       and AC-2 wording.
-- [ ] H4: independent review and merge of the pull request (human only).
-- [ ] Start of M8.
+- [x] H4: independent review and merge of the pull request (human, 2026-12-22).
 - [ ] Carried over: the M5 manual scenarios; owner steps (enable private vulnerability
       reporting; delete the scratch folders).

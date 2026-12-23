@@ -4,6 +4,7 @@
 messages into a Markdown changelog section for the next
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) version. It reads a file or
 stdin and writes to stdout. It never runs `git`, changes a file or uses the network.
+To run it without a local Python, see [docker.md](docker.md).
 
 ## Quick start
 

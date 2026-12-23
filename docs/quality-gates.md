@@ -49,6 +49,7 @@ toolchain into its own cache on first use. No system-wide installation is made.
 |---|---|---|
 | `quality` | Ubuntu | `uv lock --check`, Ruff lint and format, pre-commit hygiene hooks |
 | `test` | `{ubuntu, windows} x {3.12, 3.13}` | Interpreter version, `pytest` with coverage gate, separate line and branch coverage check |
+| `docker` | Ubuntu | Docker build checks, image build and container tests for `linux/amd64` ([docker.md](docker.md)); a skipped test fails |
 | `secret-scan` | Ubuntu | Gitleaks over the full git history, binary verified by SHA-256 |
 
 Security properties:
@@ -58,6 +59,14 @@ Security properties:
 - `actions/checkout` runs with `persist-credentials: false`.
 - No repository secrets or paid services are needed.
 - uv is pinned to an exact version in the workflow.
+
+The container tests (`tests/container/`) need Docker and run only with `RELEASENOTE_IMAGE`.
+Elsewhere they are one visible skip. With Docker on Linux:
+
+```shell
+docker build --platform linux/amd64 --tag releasenote:local .
+RELEASENOTE_IMAGE=releasenote:local uv run --locked pytest tests/container --no-cov
+```
 
 ## Coverage
 
@@ -83,6 +92,7 @@ checks recorded in the M4 report).
 - The build backend (`hatchling>=1.33.0`, raised by Dependabot in PR #3) has only a lower bound; builds use the
   newest matching Hatchling at build time. This is accepted until releases are
   published; it can be tightened with an upper bound or uv's build constraints.
+  The Docker build already uses exact versions with hashes (`docker/build-constraints.txt`).
 - The uv version in CI is pinned in the workflow; locally, any uv able to read
   `uv.lock` works.
 
@@ -95,7 +105,8 @@ repository administrator should protect `main`:
 2. Require these status checks to pass (exact job names):
    `Lint, format and hygiene`, `Secret scan (full history)`,
    `Test (ubuntu-latest, Python 3.12)`, `Test (ubuntu-latest, Python 3.13)`,
-   `Test (windows-latest, Python 3.12)`, `Test (windows-latest, Python 3.13)`.
+   `Test (windows-latest, Python 3.12)`, `Test (windows-latest, Python 3.13)`,
+   `Docker image (build and test)` (add it after the M8 merge).
 3. Block force pushes and deletions.
 4. With a single maintainer, do not require an approving review count that
    the maintainer cannot satisfy (GitHub does not allow approving your own pull

@@ -44,7 +44,7 @@ test is not part of v1.0.0.
 | FR-04 | At least three skills supporting the workflow (spec, ADR, pull request). |
 | FR-05 | Hooks that block dangerous shell commands, protect sensitive paths and format Python files. |
 | FR-06 | A committed permission model (`allow` / `ask` / `deny`) with no unrestricted mode. |
-| FR-07 | CI pipeline: lint, format check, tests with coverage, Docker build, on Windows and Linux. |
+| FR-07 | CI pipeline: lint, format check, tests with coverage on Windows and Linux; Docker build on Linux (the image is a Linux container; clarified in Spec 003). |
 | FR-08 | A working demo application built with this workflow, with traceable specs and pull requests. |
 | FR-09 | Optional MCP integration, documented as an example and disabled by default. |
 | FR-10 | Documentation on how to adapt the template to another project. |
