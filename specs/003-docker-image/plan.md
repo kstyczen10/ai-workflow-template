@@ -106,11 +106,13 @@ Name: `Docker image (build and test)`, `ubuntu-latest`, 15 minutes at most, the 
 permissions (`contents: read`). It uses the two actions that the workflow already pins and
 the Docker of the runner. Steps:
 
-1. Check out, set up uv, `uv sync --locked`.
+1. Check out, set up uv.
 2. `docker version` and `docker buildx version`, for the record.
 3. `docker build --check --build-arg BUILDKIT_DOCKERFILE_CHECK=error=true .`: any violation fails.
-4. `docker build --tag releasenote:ci .`
-5. `RELEASENOTE_IMAGE=releasenote:ci uv run --locked pytest tests/container --no-cov`, with the
+4. `docker build --platform linux/amd64 --tag releasenote:ci .`
+5. `uv sync --locked`, after the image build since review round 1, so that no installed package can
+   influence the image.
+6. `RELEASENOTE_IMAGE=releasenote:ci uv run --locked pytest tests/container --no-cov`, with the
    measurements printed.
 
 With `RELEASENOTE_IMAGE` set, `conftest.py` turns every skip into a failure, and missing Docker is

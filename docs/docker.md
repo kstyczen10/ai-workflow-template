@@ -4,9 +4,9 @@ The image runs the same command as [releasenote.md](releasenote.md), without a l
 It is a Linux container for `linux/amd64`. It is not published; build it from a clone of this
 repository. Decisions: [ADR-0015](adr/0015-container-image-policy.md).
 
-CI builds the image on Ubuntu for every pull request and runs the Linux commands below in a
-new Git repository. **Commands for Windows were not
-run.** They are marked `NOT VERIFIED` in the first line of their block.
+For every pull request, CI builds the image on Ubuntu and runs the two `docker run` examples for
+Linux in a new Git repository, with the output saved to a file. **Commands for Windows were
+not run.** They are marked `NOT VERIFIED` in the first line of their block.
 
 ## Build
 

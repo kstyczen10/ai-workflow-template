@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import functools
 import hashlib
 import json
 import os
@@ -98,9 +99,13 @@ def inspect(name: str) -> dict:
     return json.loads(docker("inspect", name).stdout)[0]
 
 
+@functools.cache
 def base_image() -> str:
-    """The pinned base image of the runtime stage."""
-    return re.findall(r"^FROM (\S+)", (ROOT / "Dockerfile").read_text(encoding="utf-8"), re.M)[-1]
+    """The pinned base image of the runtime stage, pulled once so that it can be inspected."""
+    text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    name = re.findall(r"^FROM (\S+)", text, re.M)[-1]
+    docker("pull", *PLATFORM, name, timeout=300)
+    return name
 
 
 def golden_input() -> bytes:

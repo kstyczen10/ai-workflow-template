@@ -27,7 +27,7 @@ In addition to its own acceptance criteria, every milestone must:
 | M5 Spec-Driven workflow and skills | Done (PR #7 merged; CI on `main` passed) |
 | M6 Subagents | Done (PR #8 merged; CI on `main` passed) |
 | M7 Demo application `releasenote` | Done (PR #9 and PR #10 merged; CI on `main` passed) |
-| M8 Docker | In progress: Spec 003 implementation (H2 approved 2026-12-23) |
+| M8 Docker | Complete, pending human review ([report](reports/M8-docker.md), PR #11) |
 | M9 Optional MCP and adoption guide | Planned |
 | M10 Release v1.0.0 | Planned |
 
@@ -187,16 +187,16 @@ Scope: multi-stage `Dockerfile`, `.dockerignore`, CI build job.
 
 Acceptance criteria:
 
-- [ ] Image builds in CI and `docker run <image> --help` exits 0.
-- [ ] Runtime image runs as a non-root user.
-- [ ] Image contains no development dependencies or secrets.
+- [x] Image builds in CI and `docker run <image> --help` exits 0.
+- [x] Runtime image runs as a non-root user.
+- [x] Image contains no development dependencies or secrets.
 
 [Spec 003](../specs/003-docker-image/spec.md) is approved, with its plan and tasks (H1 and H2, 2026-12-23).
 
 Consideration carried over from M7: `releasenote` used up to 752 MiB of memory for a
 10 MiB input (two million short footers; measured on Windows, not on Linux). Test the
 container with inputs at the size limit, and choose and document any memory limit with
-this in mind.
+this in mind. Done: 773 MiB on Linux, documented limit 1 GiB without swap.
 
 ## M9 Optional MCP and adoption guide
 

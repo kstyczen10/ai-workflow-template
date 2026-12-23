@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import datetime
 import functools
+import hashlib
 import json
 import os
 import platform
 import re
+import shlex
 import shutil
 import subprocess
 import time
@@ -22,6 +24,7 @@ import pytest
 
 from container.docker_helpers import (
     IMAGE,
+    IMAGE_NAME,
     ISOLATION,
     MEMORY_LIMIT,
     PLATFORM,
@@ -135,7 +138,23 @@ def content_problems(image: str) -> list[str]:
     expected |= {f"{SITE}/releasenote/{name}" for name in MODULES}
     expected |= {f"{info}/{name}" for name in METADATA}
     added = actual.keys() - base.keys()
+    source = {
+        f"{SITE}/releasenote/{name}": hashlib.sha256(
+            (ROOT / "src/releasenote" / name).read_bytes()
+        ).hexdigest()
+        for name in MODULES
+    }
     return [
+        *(
+            f"not the source {path}"
+            for path in sorted(added & source.keys())
+            if actual[path][6] != source[path]
+        ),
+        *(
+            f"not only for root {path}"
+            for path in sorted(added)
+            if actual[path][2:4] != (0, 0) or actual[path][1] & 0o022
+        ),
         *(f"unexpected {path}" for path in sorted(added - expected)),
         *(f"missing {path}" for path in sorted(expected - added)),
         *(f"removed {path}" for path in sorted(base.keys() - actual.keys())),
@@ -275,17 +294,21 @@ def test_file_of_another_user(tmp_path: Path) -> None:
 
 def test_exit_codes_of_docker_itself() -> None:
     """Edge case: these codes do not come from `releasenote`."""
-    missing = ["--mount", "type=bind,src=/does-not-exist,dst=/work/x,readonly"]
-    assert run(*BASE, options=missing)[0] == 125
-    assert run(options=["--entrypoint", "/etc/passwd"])[0] == 126
-    assert run(options=["--entrypoint", "/does-not-exist"])[0] == 127
+    for options, expected, cause in (
+        (["--mount", "type=bind,src=/no-file,dst=/work/x,readonly"], 125, b"/no-file"),
+        (["--entrypoint", "/etc/passwd"], 126, b'"/etc/passwd": permission denied'),
+        (["--entrypoint", "/no-program"], 127, b"/no-program"),
+    ):
+        code, out, err = run(options=options)
+        assert (code, out) == (expected, b"") and cause in err, err
 
 
 # --- identical bytes (AC-6) ---------------------------------------------------------------
 
 
 def test_golden_output() -> None:
-    """AC-6: two runs, a run outside, and another time zone and locale."""
+    """AC-6: two runs, a run outside, and another time zone and locale. The last one is only
+    a smoke check: the date is given, and isolated mode ignores PYTHONUTF8."""
     data = golden_input()
     golden = (ROOT / "tests/fixtures/changelog/expected-section.md").read_bytes()
     # The fixture has a fixed version; the command computes it from the breaking changes.
@@ -367,10 +390,6 @@ def test_contents_with_unexpected_files_in_the_context(dirty_context: Path, tmp_
     Without `.dockerignore`, the same checks find the files."""
     with built(dirty_context, ROOT / "Dockerfile") as image:
         assert content_problems(image) == []
-        added = filesystem(image).items() - base_filesystem().items()
-        modules = {f"{SITE}/releasenote/{name}" for name in MODULES}
-        expected = {k: v for k, v in filesystem(IMAGE).items() if k in modules}
-        assert {k: v for k, v in added if k in modules} == expected
         assert places_with(MARKER, image) == []
     without = without_dockerignore(dirty_context, tmp_path / "copy")
     with built(without, ROOT / "Dockerfile") as image:
@@ -380,7 +399,6 @@ def test_contents_with_unexpected_files_in_the_context(dirty_context: Path, tmp_
 
 def test_configuration_adds_nothing_to_the_environment() -> None:
     """AC-4: the environment is the one of the base image."""
-    docker("pull", *PLATFORM, base_image(), timeout=300)
     assert inspect(IMAGE)["Config"]["Env"] == inspect(base_image())["Config"]["Env"]
 
 
@@ -447,6 +465,18 @@ COPY_UV = f"COPY --from=uv /uv /usr/local/bin/uv\n{USER_LINE}"
             "content",
             ["removed /etc/debian_version", "changed /etc/passwd"],
         ),
+        (
+            USER_LINE,
+            f"RUN cd {SITE}/releasenote && rm cli.py && echo '#' >> version.py"
+            f" && chown 10001 commits.py && chmod 666 messages.py\n{USER_LINE}",
+            "content",
+            [
+                f"missing {SITE}/releasenote/cli.py",
+                f"not the source {SITE}/releasenote/version.py",
+                f"not only for root {SITE}/releasenote/commits.py",
+                f"not only for root {SITE}/releasenote/messages.py",
+            ],
+        ),
     ],
     ids=[
         "no-user",
@@ -456,6 +486,7 @@ COPY_UV = f"COPY --from=uv /uv /usr/local/bin/uv\n{USER_LINE}"
         "added-layer",
         "added-module",
         "changed-base",
+        "changed-package",
     ],
 )
 def test_checks_find_a_wrong_image(
@@ -478,9 +509,26 @@ def test_checks_find_a_wrong_image(
     assert [text for text in expected if text not in problems] == [], problems
 
 
-@pytest.mark.parametrize("defect", ["wrong hash", "unlisted package"])
-def test_build_refuses_an_untrusted_package(defect: str, tmp_path: Path) -> None:
-    """AC-2: the build stops; the hashes in the constraints are really checked."""
+def test_other_checks_can_fail(tmp_path: Path) -> None:
+    """A marker in the history and configuration is found; so is another base image."""
+    recipe = tmp_path / "negative-control.Dockerfile"
+    text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    recipe.write_text(f"{text}LABEL x={MARKER}\n", encoding="utf-8")
+    with built(ROOT, recipe) as image:
+        assert places_with(MARKER, image) == ["history", "configuration"]
+    with built(ROOT, ROOT / "tests/container/context.Dockerfile") as image:
+        assert "different base layers" in history_problems(image)
+
+
+@pytest.mark.parametrize(
+    ("defect", "reason"),
+    [
+        ("wrong hash", "Hash mismatch for `pluggy==1.7.0`"),
+        ("unlisted package", "no trusted hash was provided for: `pluggy`"),
+    ],
+)
+def test_build_refuses_an_untrusted_package(defect: str, reason: str, tmp_path: Path) -> None:
+    """AC-2: the build stops for the expected reason, given by uv."""
     context = copy_context(tmp_path / "context")
     constraints = context / "docker/build-constraints.txt"
     text = constraints.read_text(encoding="utf-8")
@@ -491,7 +539,7 @@ def test_build_refuses_an_untrusted_package(defect: str, tmp_path: Path) -> None
     done = docker(*command, check=False, timeout=300)
     message = done.stderr.decode("utf-8", "replace")
     assert done.returncode != 0
-    assert "pluggy" in message and "hash" in message.lower(), message
+    assert reason in message, message
 
 
 # --- size, memory and time (AC-7) ---------------------------------------------------------
@@ -499,7 +547,6 @@ def test_build_refuses_an_untrusted_package(defect: str, tmp_path: Path) -> None
 
 def test_image_size(record_property) -> None:
     """H2: record the real size; the package itself is small."""
-    docker("pull", *PLATFORM, base_image(), timeout=300)
     size, base = inspect(IMAGE)["Size"], inspect(base_image())["Size"]
     added = sum(
         entry[5] for path, entry in filesystem(IMAGE).items() if path not in base_filesystem()
@@ -586,7 +633,8 @@ def test_one_byte_too_many(tmp_path: Path) -> None:
 
 def test_documented_linux_commands(tmp_path: Path) -> None:
     """REQ-10: the `docker run` blocks for Linux work as written, in a new Git repository.
-    Only the image name is replaced. The first line of the output has today's date."""
+    Only the image name is replaced. The first line of the output has today's date.
+    The blocks are executed: review a change of them like a change of code."""
     text = (ROOT / "docs/docker.md").read_text(encoding="utf-8")
     blocks = [b for b in re.findall(r"^```shell\n(.*?)^```$", text, re.M | re.S) if "run" in b]
     assert len(blocks) == 2
@@ -605,8 +653,10 @@ git tag v1.2.3
     for number, block in enumerate(blocks):
         folder = tmp_path / str(number)
         folder.mkdir()
-        assert block.count(" releasenote --current") == 1
-        script = setup + block.replace(" releasenote --current", f" {IMAGE} --current")
+        assert all(line.startswith(("git log ", "docker run ")) for line in block.splitlines())
+        assert block.count(f" {IMAGE_NAME} --current") == 1
+        command = block.replace(f" {IMAGE_NAME} --current", f" {shlex.quote(IMAGE)} --current")
+        script = f"{setup}{command.rstrip()} > section.md\n"  # as in "Save the output"
         done = subprocess.run(  # noqa: S603 - commands from the repository's own documentation
             ["/bin/bash", "-euo", "pipefail", "-c", script],
             cwd=folder,
@@ -614,8 +664,8 @@ git tag v1.2.3
             timeout=60,
             check=False,
         )
-        actual = done.stdout.partition(b"\n")
-        assert done.returncode == 0, done.stderr
+        assert (done.returncode, done.stdout) == (0, b""), done.stderr
+        actual = (folder / "section.md").read_bytes().partition(b"\n")
         assert actual[0].startswith(b"## [2.0.0] - ") and actual[1:] == expected[1:]
 
 
@@ -630,6 +680,9 @@ def state_after(path: Path, memory: str) -> tuple[bool, int, bytes]:
         done = docker("start", "--attach", name, check=False)
         state = inspect(name)["State"]
         assert state["Status"] == "exited" and state["ExitCode"] == done.returncode, state
+        # the command that docs/docker.md gives to find the reason
+        documented = docker("inspect", "--format", "{{.State.OOMKilled}}", name).stdout
+        assert documented.decode().strip() == str(state["OOMKilled"]).lower()
         return state["OOMKilled"], state["ExitCode"], done.stdout
 
 

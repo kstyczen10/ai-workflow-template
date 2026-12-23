@@ -257,6 +257,7 @@ def code_blocks(text: str) -> list[tuple[str, str]]:
 def test_documentation_matches_the_tests() -> None:
     """AC-11: exit codes, image name, platform and memory limit."""
     text = read("docs/docker.md")
+    assert 'docker inspect --format "{{.State.OOMKilled}}" NAME' in text
     rows = {int(code) for code in re.findall(r"^\| (\d+) \|", text, re.M)}
     assert rows == {int(code) for code in ExitCode} | {125, 126, 127, 137}
     limit = helper_constant("MEMORY_LIMIT")
