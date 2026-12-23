@@ -96,7 +96,7 @@ def readable(folder: Path, name: str, data: bytes) -> Path:
 def user_problems(image: str) -> list[str]:
     """AC-3: fixed numeric user, in the configuration and in the running process."""
     problems = []
-    if (configured := inspect(image)["Config"]["User"]) != f"{USER_ID}:{USER_ID}":
+    if (configured := inspect(image)["Config"].get("User", "")) != f"{USER_ID}:{USER_ID}":
         problems.append(f"configured user {configured!r}")
     actual = run_python("import os; print(*os.getresuid(), *os.getresgid())", image=image).split()
     if set(actual) != {str(USER_ID)}:
@@ -216,7 +216,7 @@ def test_restrictions_are_active() -> None:
 def test_same_result_as_outside(args: list[str], data: bytes, code: int) -> None:
     """AC-5: exit code, stdout and stderr are the same bytes as outside the container."""
     actual = run(*args, data=data)
-    if args[-1] == "/work":  # exists only in the container
+    if args[-1:] == ["/work"]:  # exists only in the container
         assert actual[:2] == (2, b"") and b"cannot read /work: Is a directory" in actual[2]
     else:
         assert actual == host(*args, data=data)
@@ -268,7 +268,10 @@ def test_exit_codes_of_docker_itself() -> None:
 def test_golden_output() -> None:
     """AC-6: two runs, a run outside, and another time zone and locale."""
     data = golden_input()
-    expected = (ROOT / "tests/fixtures/changelog/expected-section.md").read_bytes()
+    golden = (ROOT / "tests/fixtures/changelog/expected-section.md").read_bytes()
+    # The fixture has a fixed version; the command computes it from the breaking changes.
+    assert golden.startswith(b"## [1.3.0] - 2026-12-22\n")
+    expected = golden.replace(b"[1.3.0]", b"[2.0.0]", 1)
     other = ["--env", "TZ=Pacific/Kiritimati", "--env", "LC_ALL=C", "--env", "PYTHONUTF8=0"]
     results = [run(*BASE, data=data), run(*BASE, data=data), run(*BASE, data=data, options=other)]
     results.append(host(*BASE, data=data))
@@ -438,8 +441,11 @@ def test_image_size(record_property) -> None:
     added = sum(
         entry[5] for path, entry in filesystem(IMAGE).items() if path not in base_filesystem()
     )
-    record_property("image size", f"{size} bytes ({size / 1e6:.1f} MB)")
-    record_property("base image size", f"{base} bytes ({base / 1e6:.1f} MB)")
+    # Docker's containerd image store ("overlayfs") reports the compressed size.
+    record_property("image size (docker inspect)", f"{size} bytes ({size / 1e6:.1f} MB)")
+    record_property("base image size (docker inspect)", f"{base} bytes ({base / 1e6:.1f} MB)")
+    unpacked = sum(entry[5] for entry in filesystem(IMAGE).values())
+    record_property("unpacked files of the image", f"{unpacked} bytes ({unpacked / 1e6:.1f} MB)")
     record_property("files added to the base image", f"{added} bytes")
     record_property(
         "image store", docker("info", "--format", "{{.Driver}}").stdout.decode().strip()
