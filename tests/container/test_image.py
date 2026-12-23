@@ -487,7 +487,8 @@ def test_build_refuses_an_untrusted_package(defect: str, tmp_path: Path) -> None
     entry = re.search(r"^pluggy==.*\n(?:    --hash=.*\n)+", text, re.M)[0]
     wrong = re.sub(r"[0-9a-f]{64}", "0" * 64, entry) if defect == "wrong hash" else ""
     constraints.write_text(text.replace(entry, wrong), encoding="utf-8")
-    done = docker("build", *PLATFORM, str(context), check=False, timeout=300)
+    command = ["build", *PLATFORM, "--file", str(ROOT / "Dockerfile"), str(context)]
+    done = docker(*command, check=False, timeout=300)
     message = done.stderr.decode("utf-8", "replace")
     assert done.returncode != 0
     assert "pluggy" in message and "hash" in message.lower(), message
