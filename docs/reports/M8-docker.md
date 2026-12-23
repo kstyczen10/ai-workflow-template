@@ -108,8 +108,10 @@ Windows in M7.
 | 51216038744 | `67627ae` | 103 s | 121 s | Docker job failed (see section 9) |
 | 51216465417 | `40a722a` | 98 s | 219 s (the Windows jobs waited about 100 s for a machine) | passed |
 | 51218057282 | `70f3a9c` | 102 s | 154 s | passed |
+| 51219003164 | `d42e1df` | 103 s | 491 s (the Windows jobs waited about 405 s for a machine) | passed |
 
-All are below the 5 minutes of NFR-07.
+The last run took longer than the 5 minutes of NFR-07, only because of the wait for Windows machines. No
+job ran longer than 2 minutes, and the Docker job does not delay the others.
 
 ### Out of memory [Verified, CI]
 
@@ -187,6 +189,7 @@ Limitations:
 
 - Images are not bit-identical; timestamps differ between builds.
 - `ubuntu-latest` and its Docker version change without a commit.
+- The total CI time depends on how long GitHub needs to provide machines (section 7).
 - The largest input leaves about 250 MiB free under the 1 GiB limit. A test fails if less than 20% is free.
 - uv, Hatchling and new minor versions of Python are updated by hand.
 
@@ -197,7 +200,8 @@ Limitations:
 | Image builds in CI and `docker run <image> --help` exits 0 | Met | CI run 51218057282 |
 | Runtime image runs as a non-root user | Met | `test_user`, control `no-user` |
 | Image contains no development dependencies or secrets | Met | Content, tool, package and marker tests with controls |
-| Spec 003: AC-1 to AC-11 | Met | Sections 7 and 8 |
+| Spec 003: AC-1 to AC-8, AC-10, AC-11 | Met | Sections 7 and 8 |
+| Spec 003: AC-9 | Met, except total time in one of six runs | One run took 491 s because of the wait for Windows machines |
 | Spec 003: AC-12 | Met | Three reports in [M8-reviews/](M8-reviews/), ADR-0015 accepted, this report |
 
 ## 13. Git status
@@ -206,7 +210,7 @@ Limitations:
 |---|---|
 | Branch | `feat/docker` |
 | Base | `main` at `05e32b4` |
-| Commits in this milestone | `28d94a0`, `4311de8`, `67627ae`, `40a722a`, `70f3a9c`, and the documentation commit that contains this report |
+| Commits in this milestone | `28d94a0`, `4311de8`, `67627ae`, `40a722a`, `70f3a9c`, `d42e1df`, and one more correction of this report |
 | Working tree | clean after that commit |
 | Pushed | yes; pull request #11 is a draft |
 
