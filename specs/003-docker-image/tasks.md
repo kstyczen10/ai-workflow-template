@@ -21,8 +21,8 @@ stays unchecked.
 - [x] T-10 (REQ-7, AC-8): Add the out-of-memory test with `OOMKilled`, exit code 137 and both control runs.
 - [x] T-11 (REQ-10, AC-11): Write `docs/docker.md` with the marked Windows commands, its test, and the links from the other documents.
 - [x] T-12 (REQ-8, REQ-9, AC-9, AC-10): Run all local gates on Python 3.12 and 3.13 and check the CI log: no skipped container test, no build warning, total time below 5 minutes. Confirm that protected files are unchanged.
-- [ ] T-13 (REQ-11, AC-12): Build the review packet (with the human's approval for the two `.github/` files) and run the three subagents. Fix the findings, repeat after substantive fixes, store the reports and extend their test.
-- [ ] T-14 (REQ-11, AC-12): Write the M8 report, `LATEST.md` and the roadmap, with everything NOT VERIFIED. Ask for H3 (pull request ready for review). Independent review and merge stay with the human (H4).
+- [x] T-13 (REQ-11, AC-12): Build the review packet (with the human's approval for the two `.github/` files) and run the three subagents. Fix the findings, repeat after substantive fixes, store the reports and extend their test.
+- [x] T-14 (REQ-11, AC-12): Write the M8 report, `LATEST.md` and the roadmap, with everything NOT VERIFIED. Ask for H3 (pull request ready for review). Independent review and merge stay with the human (H4).
 
 ## Quality gate
 
@@ -40,6 +40,8 @@ Run after every task, from `AGENTS.md`:
 - 2026-12-23: First CI run (51213998985): the image was built and 39 of 42 container tests passed. The three failures were mistakes in the tests; corrected in `4311de8`, the Dockerfile was not changed. CI run 51214523402 passed 7/7 (T-7 to T-11).
 - 2026-12-23: T-9: highest `memory.peak` 773 MiB, below the 819 MiB of P-5, so 1 GiB is documented.
 - 2026-12-23: T-13 review round 1 (three subagents, complete packet): no blocking findings; 2 medium, 13 low, 5 info. Fixed in `67627ae` and `40a722a`: checks of history and time zone that could not always fail, more negative controls, builds with untrusted packages, the documented Linux commands run in CI, quoting of a Windows example, the project installed after the image build. CI run 51216038744 failed because two new tests did not name the Dockerfile; run 51216465417 passed 7/7 with 48 container tests (T-12).
+- 2026-12-23: T-13 review round 2 (three subagents, complete packet): no blocking and no medium findings; 7 low, 4 info, all in tests and documents. Fixed in `70f3a9c`; CI run 51218057282 passed 7/7 with 50 container tests. Reports stored in `docs/reports/M8-reviews/`.
+- 2026-12-23: T-14 done: M8 report, `LATEST.md` and roadmap written. H3 requested.
 
 ## Approval
 

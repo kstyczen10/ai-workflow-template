@@ -58,7 +58,7 @@ Unchanged [Verified with `git diff main`]: `src/`, `scripts/`, `.claude/`, `pypr
 
 | Command | Result | Status |
 |---|---|---|
-| `git push origin feat/docker` | Four implementation pushes, then the documentation | [Verified] |
+| `git push origin feat/docker` | Five pushes with implementation or tests, then the documentation | [Verified] |
 | `gh pr create --draft` | Pull request #11 | [Verified] |
 | `docker build --check` in CI | "Check complete, no warnings found." | [Verified] |
 | `docker build --platform linux/amd64` in CI | Image built from the pinned inputs | [Verified] |
@@ -67,32 +67,33 @@ No Docker command was run locally.
 
 ## 7. Tests and quality checks
 
-Final implementation run: [51216465417](https://github.com/kstyczen10/ai-workflow-template/actions/runs/51216465417)
-at `40a722a`. Results of later commits are in the pull request.
+Final implementation run: [51218057282](https://github.com/kstyczen10/ai-workflow-template/actions/runs/51218057282)
+at `70f3a9c`. Results of later commits are in the pull request.
 
 | Check | Environment | Result | Status |
 |---|---|---|---|
 | All CI jobs | GitHub Actions | 7 of 7 passed | [Verified] |
-| Container tests | `ubuntu-26.04`, Docker 29.4.2, Buildx 0.39.1, `linux/amd64` | 48 passed, none skipped | [Verified] |
+| Container tests | `ubuntu-26.04`, Docker 29.4.2, Buildx 0.39.1, `linux/amd64` | 50 passed, none skipped | [Verified] |
 | `pytest` | Ubuntu, Python 3.12 and 3.13 | 1307 passed, 5 skipped (4 Windows-only, 1 for the container tests); coverage 100% | [Verified] |
 | `pytest` | Windows, Python 3.12 and 3.13 | 1305 passed, 7 skipped (6 Linux-only, 1 for the container tests); coverage 100% | [Verified] |
+| All local gates of `AGENTS.md`, with the stored review reports | Windows, Python 3.12 and 3.13 | 1308 passed, 7 skipped; coverage 100%; Ruff, format, lockfile and pre-commit passed | [Verified] |
 
 ### Measurements [Verified, CI]
 
 | Size | Value |
 |---|---|
-| Image, compressed (`docker inspect` with the containerd store) | 43 129 978 bytes (43.1 MB) |
+| Image, compressed (`docker inspect` with the containerd store) | 43 129 983 bytes (43.1 MB) |
 | Base image, compressed | 43 125 579 bytes (43.1 MB) |
 | Image, unpacked files | 114 821 242 bytes (114.8 MB) |
 | Files added to the base image | 33 577 bytes |
 
 Each input ran with 1 GiB and no swap. The peak is `memory.peak` of the container; it includes
-a small measuring process. Times are from three runs on shared machines, so they vary.
+a small measuring process. Times are from the five runs on shared machines, so they vary.
 
 | Input | Bytes | Peak | Command time |
 |---|---|---|---|
-| Two million short footers | 10 485 759 | 773 MiB | 3.9 to 6.3 s |
-| Long breaking footers | 10 485 748 | 270 MiB | 2.0 to 3.2 s |
+| Two million short footers | 10 485 759 | 773 MiB | 3.9 to 6.7 s |
+| Long breaking footers | 10 485 748 | 270 MiB | 2.0 to 3.4 s |
 | One description of `<` | 10 485 760 | 175 MiB | 1.7 to 3.3 s |
 | Digits only | 10 485 760 | 75 MiB | 0.4 to 0.7 s |
 | 100 000 messages | 10 400 000 | 101 MiB | 0.8 to 1.5 s |
@@ -106,6 +107,7 @@ Windows in M7.
 | 51214523402 | `4311de8` | 67 s | 103 s | passed |
 | 51216038744 | `67627ae` | 103 s | 121 s | Docker job failed (see section 9) |
 | 51216465417 | `40a722a` | 98 s | 219 s (the Windows jobs waited about 100 s for a machine) | passed |
+| 51218057282 | `70f3a9c` | 102 s | 154 s | passed |
 
 All are below the 5 minutes of NFR-07.
 
@@ -137,8 +139,15 @@ package fails and names the package.
 | Round | Commit | code-reviewer | security-reviewer | qa-engineer |
 |---|---|---|---|---|
 | 1 | `4311de8` | 5 low, 1 info | 1 low, 2 info | 2 medium, 7 low, 2 info |
+| 2 | `40a722a` and the draft of this report | 2 low, 1 info | 1 info | 5 low, 3 info |
 
-Round 1 had no blocking findings. All were fixed except one accepted information item, the lower bound of Hatchling outside the Docker build (it exists since M1); its effect on the image was removed by building the image first. Round 2 repeats all three reviews after these substantive changes.
+No round had a blocking finding, and every packet was complete. All findings were fixed except one accepted
+information item: outside the Docker build, Hatchling has only a lower bound (since M1). The image is now
+built first, so this cannot affect it. Round 2 repeated all three reviews after the changes of round 1.
+Its findings were about tests and documents and were fixed in `70f3a9c`. The Dockerfile, the workflow
+and the application did not change after round 2, so no third round was run; all gates and CI were
+repeated. The code reviewer's report was returned a second time, because its line of counts was not in
+the required order. The reports of round 2 are in [M8-reviews/](M8-reviews/).
 
 ## 8. Security considerations
 
@@ -185,7 +194,7 @@ Limitations:
 
 | Criterion | Status | Evidence |
 |---|---|---|
-| Image builds in CI and `docker run <image> --help` exits 0 | Met | CI run 51216465417 |
+| Image builds in CI and `docker run <image> --help` exits 0 | Met | CI run 51218057282 |
 | Runtime image runs as a non-root user | Met | `test_user`, control `no-user` |
 | Image contains no development dependencies or secrets | Met | Content, tool, package and marker tests with controls |
 | Spec 003: AC-1 to AC-11 | Met | Sections 7 and 8 |
@@ -197,7 +206,7 @@ Limitations:
 |---|---|
 | Branch | `feat/docker` |
 | Base | `main` at `05e32b4` |
-| Commits in this milestone | `28d94a0`, `4311de8`, `67627ae`, `40a722a`, and the documentation commit that contains this report |
+| Commits in this milestone | `28d94a0`, `4311de8`, `67627ae`, `40a722a`, `70f3a9c`, and the documentation commit that contains this report |
 | Working tree | clean after that commit |
 | Pushed | yes; pull request #11 is a draft |
 

@@ -13,9 +13,10 @@
 
 ## Verified
 
-- CI run 51216465417 at `40a722a`: 7/7 jobs, 48 container tests, none skipped. Later runs are in the pull request.
+- CI run 51218057282 at `70f3a9c`: 7/7 jobs, 50 container tests, none skipped. Later runs are in the pull request.
 - Size 43.1 MB compressed, 114.8 MB unpacked; 34 kB added to the base image.
-- Highest memory peak 773 MiB for a 10 MiB input (limit 1 GiB, no swap), 3.9 to 6.3 s. Docker job 67 to 98 s in the runs that passed.
+- Highest memory peak 773 MiB for a 10 MiB input (limit 1 GiB, no swap), 3.9 to 6.7 s. Docker job 67 to 102 s in the runs that passed.
+- Two review rounds with all three subagents, without blocking findings.
 - At 256 MiB, the kernel stops the command: `OOMKilled` true, code 137, empty stdout.
 
 ## NOT VERIFIED
