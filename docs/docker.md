@@ -4,7 +4,8 @@ The image runs the same command as [releasenote.md](releasenote.md), without a l
 It is a Linux container for `linux/amd64`. It is not published; build it from a clone of this
 repository. Decisions: [ADR-0015](adr/0015-container-image-policy.md).
 
-CI builds and tests the image on Ubuntu for every pull request. **Commands for Windows were not
+CI builds the image on Ubuntu for every pull request and runs the Linux commands below in a
+new Git repository. **Commands for Windows were not
 run.** They are marked `NOT VERIFIED` in the first line of their block.
 
 ## Build
@@ -60,7 +61,7 @@ Windows PowerShell 5.1 changes the encoding when it redirects, so let `cmd` do i
 
 ```powershell
 # NOT VERIFIED on Windows
-cmd /c "docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --memory 1g --memory-swap 1g --mount type=bind,src=%CD%\commits.bin,dst=/work/commits.bin,readonly releasenote --current v1.2.3 commits.bin > section.md"
+cmd /c 'docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --memory 1g --memory-swap 1g --mount "type=bind,src=%CD%\commits.bin,dst=/work/commits.bin,readonly" releasenote --current v1.2.3 commits.bin > section.md'
 ```
 
 The redirection creates the file even if the command fails. Check the exit code before you

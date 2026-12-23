@@ -55,14 +55,14 @@ Checked on 2026-12-23 [Verified]:
 | Base image | `python:3.13.18-slim-trixie`, index `sha256:608ead88…36534`, `linux/amd64` 43.1 MB compressed | Docker Hub API: tag active, updated 2026-12-19; `3.13-slim` has the same digest |
 | uv image | `ghcr.io/astral-sh/uv:0.14.0`, index `sha256:63f07325…f2c7f` | `gh attestation verify` accepts the signed attestation of `astral-sh/uv`; Docker Hub `astral/uv:0.14.0` has the same digest |
 | Build packages | `hatchling 1.33.0`, `packaging 26.4`, `pathspec 1.1.1`, `pluggy 1.7.0`, `tomlkit 0.15.3`, `trove-classifiers 2026.9.21.13` | downloaded without cache for Linux with required hashes; wheel built with them |
-| Runner | `ubuntu-24.04`: Docker 28.0.4, Buildx 0.39.1 | GitHub's runner image documentation |
+| Runner | `ubuntu-latest` was `ubuntu-26.04`: Docker 29.4.2, Buildx 0.39.1 | log of the first CI run; before H2 this row wrongly said `ubuntu-24.04` with Docker 28.0.4, from GitHub's documentation |
 
 Also measured in a scratch copy on Windows with uv 0.14.0 [Verified]: `--require-hashes` stops
 the build for a wrong hash and for a package that is not listed; four builds in two ways
 gave the same wheel (`51cd67d0…12d2`); the installed files are the seven modules, the
 metadata and one `.lock` file, which the build stage removes.
 
-Not checked: pulling the images, and everything that needs Docker. The first CI run does it.
+Pulling the images and everything that needs Docker was checked by the first CI run (T-6).
 
 ### Base image and added tools (REQ-4)
 
@@ -92,7 +92,7 @@ the first CI run records the real lists.
 | `docs/docker.md` | create: user documentation | REQ-10 |
 | `README.md`, `docs/releasenote.md`, `docs/architecture.md`, `docs/quality-gates.md` | modify: links, layout, the new job and the new required check | REQ-10 |
 | `docs/requirements.md` | modify: FR-07, the Docker build runs on Linux (Q-7) | REQ-8 |
-| `docs/adr/0015-container-image-policy.md` | create (Proposed; accepted at H2) | REQ-11 |
+| `docs/adr/0015-container-image-policy.md` | create (accepted at H2) | REQ-11 |
 | `tests/framework/test_agents.py`, `docs/reports/M8-reviews/` | modify, create: review reports and their check | REQ-11 |
 | `docs/reports/M8-docker.md`, `docs/reports/LATEST.md`, `docs/roadmap.md` | create or modify: report and status | REQ-11 |
 
@@ -127,7 +127,7 @@ first pull request. Its pull requests run the same CI and only the human merges 
 
 ## Decisions
 
-- ADR-0015 (`docs/adr/0015-container-image-policy.md`, Proposed) records the image policy and Q-1
+- ADR-0015 (`docs/adr/0015-container-image-policy.md`, accepted at H2) records the image policy and Q-1
   to Q-8.
 - P-1: plain Docker commands instead of the Docker actions, so there is no new third-party
   code in CI. There is no layer cache; the build is small.

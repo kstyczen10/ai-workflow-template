@@ -41,7 +41,9 @@ TIMEOUT = 120  # seconds; only stops a hanging test
 Result = tuple[int, bytes, bytes]
 
 
-def docker(*args: str, data: bytes | None = None, check: bool = True, timeout: int = TIMEOUT):
+def docker(
+    *args: str, data: bytes | None = None, check: bool = True, timeout: int = TIMEOUT
+) -> subprocess.CompletedProcess[bytes]:
     """Run the Docker command line. Without Docker this is an error, not a skip."""
     program = shutil.which("docker")
     assert program, "RELEASENOTE_IMAGE is set, but Docker is not available"
@@ -76,10 +78,11 @@ def run_python(code: str, *args: str, image: str = IMAGE, options: Sequence[str]
 
 
 def host(*args: str, data: bytes = b"") -> Result:
-    """The same command outside the container."""
+    """The same command outside the container. COLUMNS would change the help text."""
     done = subprocess.run(  # noqa: S603 - fixed program, no shell
         [sys.executable, "-I", "-m", "releasenote", *args],
         input=data,
+        env={key: value for key, value in os.environ.items() if key != "COLUMNS"},
         capture_output=True,
         timeout=TIMEOUT,
         check=False,
@@ -131,24 +134,45 @@ def container(*args: str) -> Iterator[str]:
         docker("rm", "--force", name)
 
 
-def filesystem(image: str) -> dict[str, tuple]:
-    """Every path in the image with its type, mode, owner, link target, size and hash."""
-    entries: dict[str, tuple] = {}
+def exported(image: str) -> Iterator[tuple[str, tarfile.TarInfo, bytes]]:
+    """Every path in the image, with its tar entry and its content."""
     with container(image) as name, tempfile.TemporaryDirectory() as folder:
         archive = Path(folder) / "image.tar"
         docker("export", "--output", str(archive), name)
         with tarfile.open(archive) as tar:
             for member in tar:
-                digest = ""
-                if member.isreg():
-                    digest = hashlib.sha256(tar.extractfile(member).read()).hexdigest()
-                entries["/" + member.name.strip("/")] = (
-                    member.type,
-                    member.mode,
-                    member.uid,
-                    member.gid,
-                    member.linkname,
-                    member.size,
-                    digest,
-                )
-    return entries
+                content = tar.extractfile(member).read() if member.isreg() else b""
+                yield "/" + member.name.strip("/"), member, content
+
+
+def filesystem(image: str) -> dict[str, tuple]:
+    """Every path in the image with its type, mode, owner, link target, size and hash."""
+    return {
+        path: (
+            member.type,
+            member.mode,
+            member.uid,
+            member.gid,
+            member.linkname,
+            member.size,
+            hashlib.sha256(content).hexdigest(),
+        )
+        for path, member, content in exported(image)
+    }
+
+
+def places_with(marker: str, image: str) -> list[str]:
+    """Files, history and configuration of the image that contain the marker."""
+    found = [path for path, _member, content in exported(image) if marker.encode() in content]
+    history = docker("history", "--no-trunc", "--format", "{{json .}}", image).stdout.decode()
+    if marker in history:
+        found.append("history")
+    if marker in json.dumps(inspect(image)):
+        found.append("configuration")
+    return found
+
+
+def created_by(image: str) -> list[str]:
+    """The command of every layer of the image, the newest first."""
+    done = docker("history", "--no-trunc", "--format", "{{.CreatedBy}}", image)
+    return done.stdout.decode("utf-8").splitlines()

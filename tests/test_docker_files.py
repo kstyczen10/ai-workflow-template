@@ -133,6 +133,10 @@ def test_uv_version_equals_the_one_in_ci() -> None:
 def test_build_requires_hashes() -> None:
     """AC-2: every build package is pinned with a hash, and uv must check it."""
     build = stages(read("Dockerfile"))[1]
+    every = [line.split()[0] for line in logical_lines(read("Dockerfile"))]
+    assert "ARG" not in every and every.count("ENV") == 1
+    settings = "UV_PYTHON=/usr/local/bin/python UV_PYTHON_DOWNLOADS=never UV_NO_CACHE=1"
+    assert f"ENV {settings}" in build
     commands = [line for line in build if line.startswith("RUN ")]
     assert len(commands) == 2
     assert "uv build --wheel" in commands[0]
@@ -188,23 +192,32 @@ def test_ci_job() -> None:
     assert "uv run --locked pytest tests/container " in job
     builds = re.findall(r"docker build .*? \.(?= |$)", " ".join(job.split()))
     assert len(builds) == 2 and all("--platform linux/amd64" in line for line in builds)
-    for word in ("permissions", "secrets.", "docker login", "docker push", "--push", "continue-on"):
-        assert word not in job, word
+    forbidden = ("secrets.", "docker login", "docker push", "--push", "continue-on", "if:", "||")
+    assert [word for word in forbidden if word in job] == []
     workflow = read(".github/workflows/ci.yml")
-    assert re.findall(r"^ *permissions:\n(.*)$", workflow, re.M) == ["  contents: read"]
+    assert "\npermissions:\n  contents: read\n\n" in workflow
+    assert len(re.findall(r"^ *permissions *:", workflow, re.M)) == 1
+
+
+SKIPS = "import pytest\n@pytest.mark.skip\ndef test_a(): pass\ndef test_b(): pytest.skip('x')\n"
+SKIPPED_MODULE = "import pytest\npytest.skip('x', allow_module_level=True)\n"
 
 
 @pytest.mark.parametrize(
-    ("image", "code", "summary"),
-    [("releasenote:ci", 1, "1 failed, 1 error"), ("", 0, "2 skipped")],
+    ("test", "image", "code", "summary"),
+    [
+        (SKIPS, "releasenote:ci", 1, "1 failed, 1 error"),
+        (SKIPS, "", 0, "2 skipped"),
+        (SKIPPED_MODULE, "releasenote:ci", 2, "1 error"),
+        (SKIPPED_MODULE, "", 5, "1 skipped"),
+    ],
 )
 def test_skipped_container_tests_fail_in_ci(
-    image: str, code: int, summary: str, tmp_path: Path
+    test: str, image: str, code: int, summary: str, tmp_path: Path
 ) -> None:
     """AC-9: with RELEASENOTE_IMAGE, the rule of the container tests turns skips into failures."""
     conftest = read("tests/container/conftest.py")
     (tmp_path / "conftest.py").write_text(conftest, encoding="utf-8")
-    test = "import pytest\n@pytest.mark.skip\ndef test_a(): pass\ndef test_b(): pytest.skip('x')\n"
     (tmp_path / "test_x.py").write_text(test, encoding="utf-8")
     command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(tmp_path)]
     done = subprocess.run(  # noqa: S603 - fixed argument list, no shell
@@ -247,8 +260,7 @@ def test_documentation_matches_the_tests() -> None:
     rows = {int(code) for code in re.findall(r"^\| (\d+) \|", text, re.M)}
     assert rows == {int(code) for code in ExitCode} | {125, 126, 127, 137}
     limit = helper_constant("MEMORY_LIMIT")
-    assert set(re.findall(r"--memory (\w+)", text)) == {limit}
-    assert set(re.findall(r"--memory-swap (\w+)", text)) == {limit}
+    assert set(re.findall(r"--memory(?:-swap)? (\w+)", text)) == {limit}
     image = helper_constant("IMAGE_NAME")
     commands = [
         line
@@ -261,7 +273,7 @@ def test_documentation_matches_the_tests() -> None:
     assert builds and runs
     assert all(f"--platform linux/amd64 --tag {image} ." in line for line in builds)
     assert all(re.search(rf" {image}( |$|\")", line) for line in runs), runs
-    isolation = " ".join(helper_constant("ISOLATION"))
+    isolation = " ".join([*helper_constant("ISOLATION"), f"--memory {limit} --memory-swap {limit}"])
     assert all(isolation in line for line in runs), runs
 
 
@@ -272,6 +284,8 @@ def test_windows_commands_are_marked() -> None:
     assert blocks
     assert all(block.startswith("# NOT VERIFIED") for block in blocks)
     assert {kind for kind, _block in code_blocks(text)} <= {"shell", "powershell"}
+    # No fence is missed above, for example one that is indented or has no language.
+    assert len(re.findall(r"```|~~~", text)) == 2 * len(code_blocks(text))
 
 
 def test_documentation_topics() -> None:

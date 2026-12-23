@@ -109,9 +109,6 @@ jobs:
           python-version: "3.13"
           enable-cache: true
 
-      - name: Install locked dependencies
-        run: uv sync --locked
-
       - name: Show Docker versions
         run: docker version && docker buildx version
 
@@ -122,6 +119,10 @@ jobs:
 
       - name: Build the image
         run: docker build --platform linux/amd64 --tag releasenote:ci .
+
+      # After the build, so that no installed package can influence the image.
+      - name: Install locked dependencies
+        run: uv sync --locked
 
       - name: Test the image (a skipped test fails)
         env:
