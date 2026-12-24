@@ -46,8 +46,8 @@ test is not part of v1.0.0.
 | FR-06 | A committed permission model (`allow` / `ask` / `deny`) with no unrestricted mode. |
 | FR-07 | CI pipeline: lint, format check, tests with coverage on Windows and Linux; Docker build on Linux (the image is a Linux container; clarified in Spec 003). |
 | FR-08 | A working demo application built with this workflow, with traceable specs and pull requests. |
-| FR-09 | Optional MCP integration, documented as an example and disabled by default. |
-| FR-10 | Documentation on how to adapt the template to another project. |
+| FR-09 | Optional MCP integration, documented as an example and disabled by default ([mcp.md](mcp.md)). |
+| FR-10 | Documentation on how to adapt the template to another project ([customization.md](customization.md)). |
 | FR-11 | Every milestone ends with a report in `docs/reports/` and an updated `LATEST.md` ([ADR-0006](adr/0006-milestone-reporting.md)). |
 
 ## Non-functional requirements

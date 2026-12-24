@@ -118,6 +118,7 @@ def test_sensitive_reads_denied(permissions: dict, rule: str) -> None:
         "Edit(.claude/**)",
         "Edit(.github/**)",
         "Edit(.pre-commit-config.yaml)",
+        "Edit(.mcp.json)",
         "Edit(pyproject.toml)",
         "Edit(AGENTS.md)",
         "Edit(CLAUDE.md)",

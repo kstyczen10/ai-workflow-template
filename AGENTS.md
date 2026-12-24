@@ -35,6 +35,10 @@ Do not start a milestone or task that the human has not approved.
 | Write an ADR | [docs/adr/TEMPLATE.md](docs/adr/TEMPLATE.md) |
 | Understand structure and agent roles | [docs/architecture.md](docs/architecture.md) |
 | Understand permissions and security limits | [docs/security-model.md](docs/security-model.md) |
+| Consider an MCP server (none is active) | [docs/mcp.md](docs/mcp.md) |
+| Adapt this template to another project | [docs/customization.md](docs/customization.md) |
+| Contribute, or explain how to | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Run or record a manual check | [docs/verification.md](docs/verification.md) |
 | Know why something was decided | [docs/adr/](docs/adr/) |
 | Run or change quality gates and CI | [docs/quality-gates.md](docs/quality-gates.md) |
 | Manage context or resume a session | [docs/context-engineering.md](docs/context-engineering.md) |

@@ -19,7 +19,7 @@ ai-workflow-template/
 ├── CLAUDE.md                    # [NATIVE] short; first line imports AGENTS.md (verified)  (M2)
 ├── README.md
 ├── LICENSE
-├── CONTRIBUTING.md                                                                          (M9)
+├── CONTRIBUTING.md              # how to change this repository                            (M9)
 ├── SECURITY.md                                                                              (M3)
 ├── pyproject.toml               # project metadata + Ruff, pytest, coverage config          (M0)
 ├── uv.lock                                                                                  (M0)
@@ -38,13 +38,16 @@ ai-workflow-template/
 │   ├── quality-gates.md         # local commands, pre-commit, CI jobs, branch protection    (M1)
 │   ├── context-engineering.md   # context layers, loading rules, resuming work             (M2)
 │   ├── security-model.md        # permission policy, known gaps, verification              (M3)
+│   ├── mcp.md                   # optional MCP: data, trust, how to start the example      (M9)
+│   ├── customization.md         # how to adapt the template to another project             (M9)
+│   ├── verification.md          # manual scenarios and their results                       (M9, M10)
 │   ├── adr/                     # Architecture Decision Records                             (M0+)
 │   ├── reports/                 # [CONVENTION] milestone reports + LATEST.md (ADR-0006)     (M0+)
 │   └── ...                      # workflow, context engineering, security model, agents     (M2+)
 ├── specs/                       # [CONVENTION] Spec-Driven Development                      (M5)
 ├── src/releasenote/             # demo application (src layout)                             (M0, M7)
 └── tests/
-    ├── unit/, integration/      # demo application tests                                    (M7)
+    ├── test_*.py                # demo application, instructions, settings, documents       (M0+)
     ├── container/               # tests of the container image, only in CI                  (M8)
     └── framework/               # tests of hooks and configuration                          (M4)
 ```
@@ -58,7 +61,7 @@ Key layout decisions:
 - **No `Makefile`**: commands are invoked as `uv run ...` and listed in
   `AGENTS.md` and the README.
 - **MCP is an example file**, not an active `.mcp.json`, so cloning the template
-  does not configure any external server.
+  does not configure any external server ([mcp.md](mcp.md), [ADR-0016](adr/0016-optional-mcp-policy.md)).
 
 ## Demo application `releasenote`
 

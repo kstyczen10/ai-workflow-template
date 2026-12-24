@@ -6,9 +6,9 @@
 |---|---|
 | Milestone | M8 Docker |
 | Date | 2026-12-23 |
-| Status | Complete, pending review (H3) |
-| Branch | `feat/docker`, draft pull request [#11](https://github.com/kstyczen10/ai-workflow-template/pull/11) |
-| Reviewer | Pending human review |
+| Status | Complete; merged by the human on 2026-12-24 (pull request #11, squash `3c4098b`) |
+| Branch | `feat/docker` (merged) |
+| Reviewer | Three subagents (two rounds); independent review recorded on pull request [#11](https://github.com/kstyczen10/ai-workflow-template/pull/11) (no blocking findings); merged by the human |
 
 `releasenote` now has a small Linux container image. It runs as a non-root user, adds only the
 installed package to a pinned Python base image, and gives the same bytes and exit codes as the
@@ -77,6 +77,13 @@ at `70f3a9c`. Results of later commits are in the pull request.
 | `pytest` | Ubuntu, Python 3.12 and 3.13 | 1307 passed, 5 skipped (4 Windows-only, 1 for the container tests); coverage 100% | [Verified] |
 | `pytest` | Windows, Python 3.12 and 3.13 | 1305 passed, 7 skipped (6 Linux-only, 1 for the container tests); coverage 100% | [Verified] |
 | All local gates of `AGENTS.md`, with the stored review reports | Windows, Python 3.12 and 3.13 | 1308 passed, 7 skipped; coverage 100%; Ruff, format, lockfile and pre-commit passed | [Verified] |
+
+After the report was written [Verified]:
+
+| CI run | Commit | Result |
+|---|---|---|
+| 51220476974 | `98098e8`, the reviewed head | 7 of 7 passed; 50 container tests, none skipped; Ubuntu 1310 passed, 5 skipped; Windows 1308 passed, 7 skipped; coverage 100%; 182 s |
+| 51479681756 | `3c4098b` on `main` | 7 of 7 passed; 278 s |
 
 ### Measurements [Verified, CI]
 
@@ -181,9 +188,10 @@ the required order. The reports of round 2 are in [M8-reviews/](M8-reviews/).
 
 - Every Docker command for Windows in [docker.md](../docker.md) (Docker Desktop was not installed).
 - Architectures other than `linux/amd64`, other container programs, macOS.
-- How Dependabot handles the new entry, until its first pull request; also whether the ignore rule for uv matches.
+- A Dependabot pull request for the base image. Its first run (51479690722, 2026-12-24) succeeded: it ignored uv as intended and found no newer base image [Verified].
 - Documented but untested: `-t` with a pipe, `-v` with a missing file, a reader that ends early.
-- That the new job is a required check. The owner has to add it after the merge.
+
+The new job is a required check since the merge [Verified: read from the branch protection on 2026-12-24].
 
 Limitations:
 
@@ -210,18 +218,16 @@ Limitations:
 |---|---|
 | Branch | `feat/docker` |
 | Base | `main` at `05e32b4` |
-| Commits in this milestone | `28d94a0`, `4311de8`, `67627ae`, `40a722a`, `70f3a9c`, `d42e1df`, and one more correction of this report |
-| Working tree | clean after that commit |
-| Pushed | yes; pull request #11 is a draft |
+| Commits in this milestone | `28d94a0`, `4311de8`, `67627ae`, `40a722a`, `70f3a9c`, `d42e1df`, `98098e8`; squashed as `3c4098b` |
+| Working tree | clean at the merge; the merged tree is identical to `98098e8` |
+| Pushed | yes; pull request [#11](https://github.com/kstyczen10/ai-workflow-template/pull/11), merged 2026-12-24T01:09:09Z by the human |
 
 ## 14. Recommended next steps
 
-1. Independent review of pull request #11, then the merge by the human (H4).
-2. After the merge, add `Docker image (build and test)` to the required checks.
-3. Check the first Dependabot pull request for the base image.
-4. Plan M9 only after approval.
+1. Check the first Dependabot pull request for the base image.
+2. Plan M9 (requested on 2026-12-24).
 
 ## 15. Items requiring human approval
 
-- [ ] H3: mark pull request #11 as ready for review.
-- [ ] H4: independent review and merge (human only).
+- [x] H3: pull request #11 ready for review (2026-12-24), "including the documented CI runner queue-time exception" (run 51219003164, 491 s).
+- [x] H4: independent review and merge of the pull request (human, 2026-12-24).

@@ -1,6 +1,6 @@
 # Tasks 003: Docker image for releasenote
 
-- Status: Approved (2026-12-23, Krystian Styczeń)
+- Status: Done
 - Feature: 003-docker-image
 - Plan: [plan.md](plan.md)
 
@@ -42,6 +42,8 @@ Run after every task, from `AGENTS.md`:
 - 2026-12-23: T-13 review round 1 (three subagents, complete packet): no blocking findings; 2 medium, 13 low, 5 info. Fixed in `67627ae` and `40a722a`: checks of history and time zone that could not always fail, more negative controls, builds with untrusted packages, the documented Linux commands run in CI, quoting of a Windows example, the project installed after the image build. CI run 51216038744 failed because two new tests did not name the Dockerfile; run 51216465417 passed 7/7 with 48 container tests (T-12).
 - 2026-12-23: T-13 review round 2 (three subagents, complete packet): no blocking and no medium findings; 7 low, 4 info, all in tests and documents. Fixed in `70f3a9c`; CI run 51218057282 passed 7/7 with 50 container tests. Reports stored in `docs/reports/M8-reviews/`.
 - 2026-12-23: T-14 done: M8 report, `LATEST.md` and roadmap written. H3 requested.
+- 2026-12-24: H3 approved, including the documented exception for the CI queue time. CI run 51220476974 at `98098e8` passed 7/7.
+- 2026-12-24: Merged by the human as `3c4098b` after an independent review (H4). CI run 51479681756 on `main` passed 7/7.
 
 ## Approval
 
