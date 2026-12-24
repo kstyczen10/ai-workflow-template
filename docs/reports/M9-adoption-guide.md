@@ -6,8 +6,8 @@
 |---|---|
 | Milestone | M9 Optional MCP and adoption guide |
 | Date | 2026-12-24 |
-| Status | H3 approved; pull request, CI and human review pending (H4) |
-| Branch | `docs/adoption-guide` (local) |
+| Status | Pull request [#12](https://github.com/kstyczen10/ai-workflow-template/pull/12) open, CI passed; human review pending (H4) |
+| Branch | `docs/adoption-guide` |
 | Reviewer | Three subagents; human review pending |
 
 The template now has an adoption guide, `CONTRIBUTING.md`, a new README with a quick start of three
@@ -65,7 +65,7 @@ Unchanged [Verified with `git diff main`]: `src/`, `scripts/`, `pyproject.toml`,
 | README quick start, empty `uv` cache, **local snapshot** with M9 | Exit 0, 109 s, 1430 passed, 7 skipped | [Verified] |
 | `.claude/review/build_packet.py` with the four files approved at H2 (`.claude/settings.json`, `AGENTS.md`, `CLAUDE.md`, `docs/security-model.md`) | Complete, nothing excluded; `.mcp.example.json`, also approved, needed no exception | [Verified] |
 
-`claude mcp list` was not used, because it contacts the servers that it lists. Nothing was committed or pushed.
+`claude mcp list` was not used, because it contacts the servers that it lists. Nothing was committed or pushed before H3.
 
 ## 7. Tests and quality checks
 
@@ -74,7 +74,21 @@ Unchanged [Verified with `git diff main`]: `src/`, `scripts/`, `pyproject.toml`,
 | `pytest` | Windows, Python 3.12 and 3.13 | 1430 passed, 7 skipped on each (6 Linux-only, 1 for the container tests) | [Verified] |
 | Coverage of `src/releasenote` | both | 100% lines, 100% branches | [Verified] |
 | Ruff, format, lockfile, pre-commit, workflow and settings schemas | Windows | passed | [Verified] |
-| CI, Linux and container tests with M9 | GitHub Actions | pending until the branch is pushed | NOT VERIFIED |
+| All 7 required CI jobs at `cf6b4b0` | GitHub Actions, run [51567156410](https://github.com/kstyczen10/ai-workflow-template/actions/runs/51567156410) | 7 of 7 passed in 155 s | [Verified] |
+
+### CI results [Verified]
+
+Run 51567156410 for pull request #12, commit `cf6b4b0`, 2026-12-24:
+
+| Job | Result |
+|---|---|
+| Lint, format and hygiene | passed |
+| Secret scan (full history) | passed |
+| Test, Ubuntu, Python 3.12 and 3.13 | 1432 passed, 5 skipped on each (4 Windows-only, 1 for the container tests); coverage 100% lines and branches |
+| Test, Windows, Python 3.12 and 3.13 | 1430 passed, 7 skipped on each; coverage 100% lines and branches |
+| Docker image (build and test) | 50 container tests passed, none skipped |
+
+The commit that adds this record changes only documents. Its own CI run cannot be named here; it is linked in the pull request.
 
 ### Test first
 
@@ -172,7 +186,7 @@ github.com/github/github-mcp-server.
 - Any connection to the example server, and the prompts for its tools (V-12).
 - The quick start and the guide with the published revision that contains M9, and by a second person (V-13).
 - All other manual scenarios: V-1 to V-14 in [verification.md](../verification.md). All are `NOT RUN`.
-- CI for this branch; the image of a renamed project; adoption on Linux or macOS; the path "replace the demo and keep Docker"; step 8 of the guide (GitHub settings).
+- The image of a renamed project; adoption on Linux or macOS; the path "replace the demo and keep Docker"; step 8 of the guide (GitHub settings).
 - What Microsoft Learn stores about requests; the pages that were read do not say.
 
 Limitations:
@@ -189,7 +203,7 @@ Limitations:
 | Guide covers renaming, removing the demo and permissions | Met | Rehearsals A to C, AC-4 to AC-6 |
 | Quick start runs tests on a clean clone in at most three commands | Met for a local snapshot; published revision with M9 pending | Section 6, AC-8 |
 | Spec 004: AC-3, AC-7, AC-9, AC-12, AC-14 | Met | `test_mcp_policy.py`, `test_links.py`, `test_adoption_docs.py`, reviews |
-| Spec 004: AC-10 | Met locally; CI pending | Sections 4 and 7 |
+| Spec 004: AC-10 | Met | Sections 4 and 7, CI run 51567156410 |
 | Spec 004: AC-11 | Met | [M9-reviews/](M9-reviews/), ADR-0016 accepted, this report |
 | Spec 004: AC-13 | Met | Hash test, table in section 7, security model |
 
@@ -199,13 +213,13 @@ Limitations:
 |---|---|
 | Branch | `docs/adoption-guide` |
 | Base | `main` at `3c4098b` |
-| Commits in this milestone | none yet |
-| Working tree | uncommitted changes |
-| Pushed | no |
+| Commits in this milestone | `cf6b4b0` (implementation), then the commit with this record |
+| Working tree | clean after the commit with this record |
+| Pushed | yes; pull request [#12](https://github.com/kstyczen10/ai-workflow-template/pull/12), open, not merged |
 
 ## 14. Recommended next steps
 
-1. After H3: commit, push and pull request; then CI, independent review and merge by the human (H4).
+1. Independent review and merge of pull request #12 by the human (H4).
 2. After the merge: enable "Template repository" in the GitHub settings (it is off, read on 2026-12-24).
 3. Plan M10: the scenarios V-1 to V-14 and a decision on NFR-07.
 
@@ -213,5 +227,5 @@ Limitations:
 
 - [x] H1: Spec 004 (2026-12-24).
 - [x] H2: plan, tasks, ADR-0016, P-1 to P-4, and the listed files for the review packet (2026-12-24).
-- [x] H3: commit, push and pull request (2026-12-24).
+- [x] H3: commit, push and pull request #12 (2026-12-24).
 - [ ] H4: independent review and merge (human only).
