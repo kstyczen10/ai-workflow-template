@@ -315,10 +315,8 @@ def test_recorded_samples_are_valid_and_sanitized(path: Path) -> None:
     assert unsanitized(text) == [], path.name
 
 
-M7_REVIEWS_DIR = ROOT / "docs" / "reports" / "M7-reviews"
-
-
-M7_REVIEWED_CODE = {
+REVIEWS_DIRS = {"001": "M7-reviews", "002": "M7-reviews", "003": "M8-reviews"}
+REVIEWED_CODE = {
     "001": {"src/releasenote/commits.py", "src/releasenote/version.py"},
     "002": {
         "src/releasenote/__main__.py",
@@ -326,16 +324,24 @@ M7_REVIEWED_CODE = {
         "src/releasenote/messages.py",
         "src/releasenote/rendering.py",
     },
+    "003": {
+        ".dockerignore",
+        ".github/dependabot.yml",
+        ".github/workflows/ci.yml",
+        "Dockerfile",
+        "docker/build-constraints.txt",
+        "tests/container/test_image.py",
+    },
 }
 
 
-@pytest.mark.parametrize("spec", M7_REVIEWED_CODE)
+@pytest.mark.parametrize("spec", REVIEWED_CODE)
 @pytest.mark.parametrize("agent", AGENT_NAMES)
-def test_m7_review_reports(spec: str, agent: str) -> None:
-    """Spec 001 REQ-15/AC-18, Spec 002 REQ-15/AC-15: one report per subagent, valid against
+def test_spec_review_reports(spec: str, agent: str) -> None:
+    """Spec 001 AC-18, Spec 002 AC-15, Spec 003 AC-12: one report per subagent, valid against
     its packet manifest,
     complete and sanitised."""
-    path = M7_REVIEWS_DIR / f"{spec}-{agent}.md"
+    path = ROOT / "docs" / "reports" / REVIEWS_DIRS[spec] / f"{spec}-{agent}.md"
     assert path.is_file(), f"missing {path.name}"
     text = path.read_text(encoding="utf-8")
     preamble, report = text.split("## Review: ", 1)
@@ -346,7 +352,7 @@ def test_m7_review_reports(spec: str, agent: str) -> None:
     assert packet["coverage"] == "complete" and packet["excluded"] == []
     # abbreviated: sanitize() treats 40 hex characters as a token
     assert re.fullmatch(r"[0-9a-f]{12}", packet["merge_base"]), "manifest has no merge base"
-    assert M7_REVIEWED_CODE[spec] <= set(packet["changes"])
+    assert REVIEWED_CODE[spec] <= set(packet["changes"])
     assert validate(report, packet) == [], path.name
     assert report.startswith(f"## Review: {agent}\n")
     assert "- Coverage: complete" in report, path.name

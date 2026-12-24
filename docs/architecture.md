@@ -24,7 +24,8 @@ ai-workflow-template/
 ├── pyproject.toml               # project metadata + Ruff, pytest, coverage config          (M0)
 ├── uv.lock                                                                                  (M0)
 ├── .pre-commit-config.yaml                                                                  (M1)
-├── Dockerfile, .dockerignore                                                                (M8)
+├── Dockerfile, .dockerignore    # container image; build context is an allowlist            (M8)
+├── docker/                      # pinned build packages with hashes                         (M8)
 ├── .claude/
 │   ├── settings.json            # [NATIVE] permissions (M3) and hook registration (M4)     (M3, M4)
 │   ├── agents/                  # [NATIVE] subagents                                        (M6)
@@ -44,6 +45,7 @@ ai-workflow-template/
 ├── src/releasenote/             # demo application (src layout)                             (M0, M7)
 └── tests/
     ├── unit/, integration/      # demo application tests                                    (M7)
+    ├── container/               # tests of the container image, only in CI                  (M8)
     └── framework/               # tests of hooks and configuration                          (M4)
 ```
 
@@ -78,6 +80,10 @@ of this application are kept apart: see
 [ADR-0013](adr/0013-releasenote-version-and-parsing-policy.md) (parsing and versions),
 [ADR-0014](adr/0014-changelog-rendering-and-cli-policy.md) (changelog and command) and
 the source labels in the two specs.
+
+The container image (M8, spec `003-docker-image`) adds only the installed package to a pinned
+Python base image and runs as a non-root user: [docker.md](docker.md),
+[ADR-0015](adr/0015-container-image-policy.md).
 
 ## Agent roles
 

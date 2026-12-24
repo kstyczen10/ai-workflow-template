@@ -94,6 +94,41 @@ jobs:
       - name: Check line and branch coverage separately
         run: uv run --locked python -I scripts/check_coverage.py build/coverage.json --line 90 --branch 90
 
+  docker:
+    name: Docker image (build and test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Show Docker versions
+        run: docker version && docker buildx version
+
+      - name: Docker build checks (any finding fails)
+        run: >-
+          docker build --check --build-arg BUILDKIT_DOCKERFILE_CHECK=error=true
+          --platform linux/amd64 .
+
+      - name: Build the image
+        run: docker build --platform linux/amd64 --tag releasenote:ci .
+
+      # After the build, so that no installed package can influence the image.
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      - name: Test the image (a skipped test fails)
+        env:
+          RELEASENOTE_IMAGE: releasenote:ci
+        run: uv run --locked pytest tests/container --no-cov --durations=10
+
   secret-scan:
     name: Secret scan (full history)
     runs-on: ubuntu-latest

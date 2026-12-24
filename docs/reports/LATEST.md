@@ -1,33 +1,33 @@
-# Latest Milestone: M7 Demo Application `releasenote` (awaiting H4)
+# Latest Milestone: M8 Docker (complete, pending human review)
 
-- Date: 2026-12-22
-- Status: Spec 001 merged by the human as `aab3335` ([#9](https://github.com/kstyczen10/ai-workflow-template/pull/9)). Spec 002 (Markdown changelog and CLI) implemented and reviewed on `feat/changelog-cli`; H3 approved, commit `a7239ab`, pull request [#10](https://github.com/kstyczen10/ai-workflow-template/pull/10) open and **not merged**.
-- Report: [M7-demo-application.md](M7-demo-application.md); Spec 001: [M7-spec001-progress.md](M7-spec001-progress.md); reviews in [M7-reviews/](M7-reviews/).
-- Previous: [M6-subagents.md](M6-subagents.md) (merged, PR #8, `7cd1b00`).
+- Date: 2026-12-23
+- Status: implemented, tested in CI and reviewed by the three subagents; **awaiting H3**. Draft pull request [#11](https://github.com/kstyczen10/ai-workflow-template/pull/11), branch `feat/docker`.
+- Report: [M8-docker.md](M8-docker.md); reviews in [M8-reviews/](M8-reviews/); [Spec 003](../../specs/003-docker-image/spec.md), [ADR-0015](../adr/0015-container-image-policy.md).
+- Next: M9 is not started and needs approval.
+- Previous: [M7-demo-application.md](M7-demo-application.md) (merged, PR #9 `aab3335` and PR #10 `05e32b4`).
 
-## Outcome (Spec 002)
+## Outcome (M8)
 
-- `python -m releasenote --current X.Y.Z [FILE]` turns commit messages into a changelog section. Exit codes: 0 release, 2 error, 3 no release, 4 invalid message with `--strict`. See [releasenote.md](../releasenote.md) and [ADR-0014](../adr/0014-changelog-rendering-and-cli-policy.md).
-- Without `git log -z`, messages can be merged into one commit and give a wrong release level. This is a documented limit with regression tests; there is no format detection.
-- `<`, `>`, `&`, `*`, `_` and `~` are written as entities, because a backslash after a bare URL does not protect them on GitHub (human decisions after review rounds 1 and 2).
+- A Linux image (`linux/amd64`) runs `releasenote` as user 10001 with the same bytes and exit codes as outside the container. Usage: [docker.md](../docker.md).
+- The CI job `Docker image (build and test)` builds and tests it. The image is not published, and Docker is not installed on the development machine.
 
 ## Verified
 
-- 1279 tests passed and 6 skipped on Windows with Python 3.12 and with 3.13; line and branch coverage 100%. 77 of 79 mutants caught; the other two are equivalent.
-- CI run 51170732102 on `a7239ab`: 6/6 jobs passed. Linux: 1281 passed, 4 Windows-only tests skipped, with 3.12 and 3.13. All 6 Linux-only tests (full disk, streams closed at start) ran and passed.
-- Lockfile, Ruff, pre-commit (gitleaks), workflow and settings schemas, and links pass.
-- Three review rounds with all three subagents. One high finding (HTML after a bare URL), fixed. The last round has no critical, high or medium findings.
-- GitHub's renderer (`mode: gfm`, 119 synthetic texts, final escaping): commit text creates no HTML, image, italics or strikethrough.
-- `.claude/`, `.github/`, `pyproject.toml`, `uv.lock`, `.pre-commit-config.yaml`, `AGENTS.md`, `CLAUDE.md`, `scripts/` and the Spec 001 code are unchanged.
+- CI run 51218057282 at `70f3a9c`: 7/7 jobs, 50 container tests, none skipped. Later runs are in the pull request.
+- Size 43.1 MB compressed, 114.8 MB unpacked; 34 kB added to the base image.
+- Highest memory peak 773 MiB for a 10 MiB input (limit 1 GiB, no swap), 3.9 to 6.7 s. Docker job 67 to 102 s in the runs that passed.
+- Two review rounds with all three subagents, without blocking findings.
+- At 256 MiB, the kernel stops the command: `OOMKilled` true, code 137, empty stdout.
 
 ## NOT VERIFIED
 
-- Peak memory on Linux (752 MiB was measured on Windows only).
-- GitHub rendering with repository context (mentions, issue references) and other renderers.
-- Carried over: the M6, M5 and M4 items in [M6-subagents.md](M6-subagents.md).
+- Docker commands on Windows, other architectures, other container programs.
+- How Dependabot handles the new `docker` entry, until its first pull request.
+- Carried over: GitHub rendering with repository context (M7); the M6, M5 and M4 items in [M6-subagents.md](M6-subagents.md).
 
 ## Awaiting human approval
 
-1. H4: independent review and merge of the Spec 002 pull request (human only).
-2. Start of M8. Consider the measured peak memory (752 MiB for a 10 MiB input, on Windows) when testing the container; see the [roadmap](../roadmap.md).
-3. Carried over: the M5 manual scenarios; owner steps (enable private vulnerability reporting; delete scratch folders).
+1. H3: mark pull request #11 as ready for review.
+2. H4: independent review and merge (human only).
+3. After the merge, by the owner: add `Docker image (build and test)` to the required checks.
+4. Carried over: the M5 manual scenarios; owner steps (enable private vulnerability reporting; delete scratch folders).

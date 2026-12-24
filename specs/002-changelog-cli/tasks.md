@@ -48,6 +48,7 @@ Run after every task, from `AGENTS.md`:
 - 2026-12-22: T-14 review round 3 (all three subagents, fresh packet): no blocking and no medium findings; reports stored as `docs/reports/M7-reviews/002-<agent>.md`. The low findings were fixed afterwards in tests, documents and one docstring; no behaviour changed, so no fourth round was run.
 - 2026-12-22: T-15 done: final M7 report, `LATEST.md` and roadmap written; all gates and mutants repeated after the last fixes (1279 passed, 6 Linux-only tests skipped, on Python 3.12 and 3.13; 77 of 79 mutants caught). Protected files unchanged. H3 requested and approved the same day. NOT VERIFIED at that time: CI and Linux.
 - 2026-12-22: Committed as `a7239ab`, pull request #10. CI run 51170732102 passed 6/6; the 6 Linux-only tests ran and passed on Python 3.12 and 3.13.
+- 2026-12-22: Merged by the human as `05e32b4` after an independent review (H4). CI run 51190670606 on `main` passed 6/6.
 
 ## Approval
 
