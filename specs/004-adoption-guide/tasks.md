@@ -47,6 +47,7 @@ Run after every task, from `AGENTS.md`:
 - 2026-12-24: T-15 and T-16 done. Rehearsal 4 on the completed implementation: every check passed. Quick start with an empty cache: 107 s (published `3c4098b`, without M9) and 109 s (local snapshot with M9). All gates pass on Python 3.12 and 3.13. Waiting for H3.
 - 2026-12-24: H3 approved: commit, push of `docs/adoption-guide` and pull request. No merge, no release, no M10.
 - 2026-12-24: Pull request #12 opened. CI run 51567156410 at `cf6b4b0` passed 7/7. Waiting for H4 (independent review and merge by the human).
+- 2026-12-25: Independent review of pull request #12: two medium findings on the guide. Fixed: no commit before the full gate; replacement for links to removed files in both history choices. The repeated rehearsal also found that the commit hook fails on Windows after the Python 3.13 tests; `uv sync --locked` was added. Five paths rehearsed up to the commit. Commit and push of the fixes approved. Waiting for CI and H4.
 
 ## Approval
 

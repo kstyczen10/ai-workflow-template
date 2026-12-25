@@ -28,7 +28,7 @@ In addition to its own acceptance criteria, every milestone must:
 | M6 Subagents | Done (PR #8 merged; CI on `main` passed) |
 | M7 Demo application `releasenote` | Done (PR #9 and PR #10 merged; CI on `main` passed) |
 | M8 Docker | Done (PR #11 merged; CI on `main` passed) |
-| M9 Optional MCP and adoption guide | In review (PR #12 open, CI passed), pending merge (H4): [Spec 004](../specs/004-adoption-guide/spec.md) |
+| M9 Optional MCP and adoption guide | In review (PR #12 open; review findings fixed, CI for the fixes pending), pending merge (H4): [Spec 004](../specs/004-adoption-guide/spec.md) |
 | M10 Release v1.0.0 | Planned |
 
 ## M0 Foundation

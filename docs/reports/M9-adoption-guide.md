@@ -6,9 +6,9 @@
 |---|---|
 | Milestone | M9 Optional MCP and adoption guide |
 | Date | 2026-12-24 |
-| Status | Pull request [#12](https://github.com/kstyczen10/ai-workflow-template/pull/12) open, CI passed; human review pending (H4) |
+| Status | Pull request [#12](https://github.com/kstyczen10/ai-workflow-template/pull/12) open; two findings of the independent review fixed; human approval pending (H4) |
 | Branch | `docs/adoption-guide` |
-| Reviewer | Three subagents; human review pending |
+| Reviewer | Three subagents; independent review of the pull request (two medium findings); merge pending |
 
 The template now has an adoption guide, `CONTRIBUTING.md`, a new README with a quick start of three
 commands, and a list of the 14 manual scenarios for M10. MCP is documented with one inactive example. No
@@ -88,7 +88,7 @@ Run 51567156410 for pull request #12, commit `cf6b4b0`, 2026-12-24:
 | Test, Windows, Python 3.12 and 3.13 | 1430 passed, 7 skipped on each; coverage 100% lines and branches |
 | Docker image (build and test) | 50 container tests passed, none skipped |
 
-The commit that adds this record changes only documents. Its own CI run cannot be named here; it is linked in the pull request.
+The commit that adds this record changes only documents. Its CI run 51568459428 at `0181d93` passed 7 of 7 jobs [Verified]. CI for the fixes after the pull request review was pending when this was written; its result is linked in the pull request.
 
 ### Test first
 
@@ -126,6 +126,26 @@ No check failed; a few tests are skipped as in the template (Linux only, contain
 example text, history and links to ADR files. The commands came from the guide's own text; the manual edits were made by a script.
 
 The image of B was not built (no Docker): NOT VERIFIED. Step 8 needs GitHub settings and was not rehearsed.
+
+### Rehearsals after the pull request review
+
+The review of `cf6b4b0` found that the guide asked for commits while a gate was known to fail, and that a kept report links to the removed
+`docs/docker.md`. After the fixes, five paths were followed from step 1 to the commit in step 7, on 2026-12-24 and 2026-12-25 [Verified]:
+
+| Path | Demo | Docker | History | Link reported in step 4 | Replacement | Tests in step 7 |
+|---|---|---|---|---|---|---|
+| A | replaced | dropped | deleted | none | not needed | 756 passed |
+| B | renamed | kept | kept | none | not needed | 1386 passed |
+| C | renamed | dropped | kept | `M8-docker.md` to `../docker.md` | link to the template's commit | 1361 passed |
+| D | replaced | dropped | kept | `M8-docker.md` to `../docker.md` | plain text | 771 passed |
+| E | renamed | kept | deleted | `docker.md` to `reports/M8-docker.md` | link to the template's commit | 1371 passed |
+
+In each path nothing was committed before the full gate had passed on Python 3.12 and 3.13; then one commit was made through the installed hook.
+The links to the template's commit were checked for their form, not opened; the form works on GitHub for `3c4098b`.
+
+**Tests with a time limit failed under load.** With five, three or two copies at the same time, single runs failed only in tests that limit a hook to 2 s or
+an analysis to 0.5 s. The hooks and these tests are the same as on `main`. In the last round this happened in step 4 of A and D, whose later full
+gates passed, and in the Python 3.13 run of B, C and E. Those three runs were repeated one at a time and passed. No limit was changed.
 
 ### Time targets (NFR-07)
 
@@ -173,6 +193,9 @@ github.com/github/github-mcp-server.
 | Guide could not be followed at steps 3 and 4 | Guide test deleted in step 7 | Deleted at the start of step 2; the rehearsals now run every check |
 | First rehearsal found missing instructions | ADR links, container parts, scenarios and guide links were not named | Added to the guide |
 | Recommended MCP rules failed the settings tests | Pattern for rule names; hash of the policy | Affected tests measured and listed in [mcp.md](../mcp.md#permission-rules-for-mcp-tools) |
+| Guide asked for a commit after each step (review of the pull request) | Checks of steps 2 to 6 were treated like the full gate | They are checkpoints; changes are staged, and one commit follows the full gate in step 7 |
+| Kept history failed the link test without Docker (review of the pull request) | Only the path that deletes the history had been rehearsed with Docker dropped | Step 4 explains the replacement for both choices; paths C, D and E rehearsed |
+| Commit refused after the full gate, `.venv` damaged (found by the first repeat) | The tests on Python 3.13 switch `.venv`; on Windows the hook cannot replace the environment it runs from | `uv sync --locked` before the commit, in the guide and in [quality-gates.md](../quality-gates.md) |
 | Scenario test would have failed once M10 fills in results | Controls assumed `NOT RUN` | Controls set their own results |
 
 ## 10. Deviations from the specification
@@ -191,6 +214,8 @@ github.com/github/github-mcp-server.
 
 Limitations:
 
+- No subagent round was run after the fixes of the pull request review; they change only documents.
+- Tests with a time limit can fail on a busy computer. This belongs to the NFR-07 decision in M10.
 - Tests check links, names, commands and forms. Whether the text is clear and complete is a matter of review.
 - The list of credential variables in `mcp.md` is a selection from the official page and can become outdated.
 
@@ -200,7 +225,7 @@ Limitations:
 |---|---|---|
 | MCP configuration format verified against official documentation | Met; connection NOT VERIFIED | Sources above, AC-1 |
 | No MCP server is active by default | Met | `test_mcp_policy.py`, `claude mcp get`, AC-2 |
-| Guide covers renaming, removing the demo and permissions | Met | Rehearsals A to C, AC-4 to AC-6 |
+| Guide covers renaming, removing the demo and permissions | Met | Rehearsals A to E, AC-4 to AC-6 |
 | Quick start runs tests on a clean clone in at most three commands | Met for a local snapshot; published revision with M9 pending | Section 6, AC-8 |
 | Spec 004: AC-3, AC-7, AC-9, AC-12, AC-14 | Met | `test_mcp_policy.py`, `test_links.py`, `test_adoption_docs.py`, reviews |
 | Spec 004: AC-10 | Met | Sections 4 and 7, CI run 51567156410 |
@@ -213,13 +238,13 @@ Limitations:
 |---|---|
 | Branch | `docs/adoption-guide` |
 | Base | `main` at `3c4098b` |
-| Commits in this milestone | `cf6b4b0` (implementation), then the commit with this record |
-| Working tree | clean after the commit with this record |
+| Commits in this milestone | `cf6b4b0` (implementation), `0181d93` (record), then the commit with the review fixes |
+| Working tree | clean after the commit with the review fixes |
 | Pushed | yes; pull request [#12](https://github.com/kstyczen10/ai-workflow-template/pull/12), open, not merged |
 
 ## 14. Recommended next steps
 
-1. Independent review and merge of pull request #12 by the human (H4).
+1. Review and merge of pull request #12 by the human (H4), once CI for the review fixes has passed.
 2. After the merge: enable "Template repository" in the GitHub settings (it is off, read on 2026-12-24).
 3. Plan M10: the scenarios V-1 to V-14 and a decision on NFR-07.
 

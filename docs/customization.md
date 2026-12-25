@@ -1,7 +1,12 @@
 # Adapt this template to your project
 
-Follow the steps in order. Each ends with a check; do not go on while it fails. Work on a branch, not on `main`, and commit after each
-step: `git rm` refuses files with uncommitted changes, and some checks see only files that Git knows.
+Follow the steps in order. Each ends with a check; do not go on while it fails. Work on a branch, not on `main`.
+
+**Do not commit before step 7.** The checks of steps 2 to 6 are checkpoints for unfinished work. They do not replace the full gate, which must
+pass before every commit. Until then, keep all changes together on the adoption branch, and run `git add -A` after each passed check: some
+checks see only files that Git knows, and `git diff` then shows only the changes of the current step. Staging is not approval to commit.
+If `git rm` refuses a file because you changed it, discard your changes to that one file with
+`git restore --staged --worktree <file>` and repeat the command.
 
 The examples use a project called `acme-notes` with the Python package `acme_notes`: a distribution name may
 contain a hyphen, an import name may not.
@@ -18,7 +23,9 @@ Two paths share these steps:
 1. Use GitHub's **Use this template** button if the repository offers it, clone your new repository and enter its folder.
    Otherwise clone the template, enter its folder, point `origin` to your own empty repository
    (`git remote set-url origin <your URL>`), and push the unchanged `main` once (`git push -u origin main`).
-2. Create a branch: `git switch -c chore/adopt-template`.
+2. Write down the commit of the template that you start from: `git rev-parse HEAD` in a clone of the template, or the latest commit on the
+   template's page if you used the button, because your repository then has its own history. Step 4 may need it.
+   Create a branch: `git switch -c chore/adopt-template`.
 3. Install the Git hook: `uv run --locked pre-commit install`. It refuses commits to `main` and scans staged changes for secrets.
 4. Run the tests before you change anything: `uv run --locked pytest`.
 
@@ -92,9 +99,9 @@ uv sync --locked
   `.github/dependabot.yml`, and the parts about containers in `docs/quality-gates.md`, `docs/architecture.md` and `README.md`. In
   step 8, do not require the check `Docker image (build and test)`.
 
-**Check:** `uv run --locked pytest --ignore=tests/test_links.py` passes. The link test comes back in step 4, because documents
-still link to deleted files. If you keep Docker, also build the image and run the container tests as shown in
-[quality-gates.md](quality-gates.md). No container test may be skipped then.
+**Check:** `uv run --locked pytest --ignore=tests/test_links.py` passes. This is a checkpoint only: documents still link to deleted
+files, so the full gate would fail and you must not commit yet. The link test comes back in step 4. If you keep Docker, also build the
+image and run the container tests as shown in [quality-gates.md](quality-gates.md). No container test may be skipped then.
 Without Docker on Linux, the CI job `Docker image (build and test)` checks this in step 8; it
 must pass before you merge.
 
@@ -106,12 +113,19 @@ must pass before you merge.
    own line below it. If your project uses another license, keep the notice in a separate file.
 3. `SECURITY.md`: scope, supported versions and contact. `CONTRIBUTING.md`: your rules for contributions; delete its last section.
 4. History of the template, group *History*. Choose one:
-   - Keep it as an example. Add a sentence to your README that it documents the template.
+   - Keep it as an example. Add a sentence to your README that it documents the template. If you dropped Docker or renamed or removed
+     a document, correct the links to it as described below; without Docker, `docs/reports/M8-docker.md` links to `docs/docker.md`.
    - Delete the specs and reports together:
      `git rm -r -q specs/0* docs/reports/M*`. Set `REVIEWS_DIRS` and `REVIEWED_CODE` in
-     `tests/framework/test_agents.py` to `{}`, because that test checks the stored reviews. Remove links to deleted files.
+     `tests/framework/test_agents.py` to `{}`, because that test checks the stored reviews. Correct the links to
+     the deleted files as described below; if you keep Docker, `docs/docker.md` links to a report.
    - Keep the ADRs in both cases. They explain why the framework works as it does, and other files link to them.
      Do not renumber them; your first ADR gets the next number.
+
+   In both cases, a link to a file that is gone or has a new name gets one of these replacements. Change only the link, not what the
+   record says, and do not exclude files from the link test:
+   - the same file in the template at the commit from step 1: `https://github.com/<owner>/<template>/blob/<commit>/docs/docker.md`;
+   - or plain text, for example "`docs/docker.md` (removed in this project)".
 5. Rewrite `docs/reports/LATEST.md` with your own first status. Agents read it at the start of every session.
 6. `docs/verification.md`: remove the scenarios that no longer apply: V-9 if you replaced the demo, V-10 and V-11 if you dropped
    Docker, and V-13, which tests this guide.
@@ -198,7 +212,14 @@ guide and the links to it in `AGENTS.md`, `README.md`, `CONTRIBUTING.md` and `do
 git rm -q docs/customization.md
 ```
 
-**Check:** the full gate passes. pre-commit corrects blank lines and line endings by itself and then reports a failure once; run it again.
+Stage everything with `git add -A`, so that the gate and the secret scan see all files.
+
+**Check:** the full gate passes, now with every test. pre-commit corrects blank lines and line endings by itself and then reports a failure
+once; stage the corrections and run it again.
+
+Only then commit the whole adoption. Run `uv sync --locked` first: the tests on Python 3.13 leave `.venv` on that version, and on Windows
+the commit hook then fails, because it cannot replace the environment it runs from. Then, for example,
+`git commit -m "chore: adapt the template"`. An agent asks for your approval first.
 
 ## 8. Configure GitHub
 

@@ -19,7 +19,7 @@ their tests in `tests/framework/` on Windows and Linux. Details and limits:
 | Lint | `uv run --locked ruff check` |
 | Format check | `uv run --locked ruff format --check` |
 | Tests with coverage gate | `uv run --locked pytest` |
-| Tests on a specific Python | `uv run --locked --python 3.13 pytest` |
+| Tests on a specific Python | `uv run --locked --python 3.13 pytest`; then `uv sync --locked`, or the commit hook fails on Windows |
 | Line and branch coverage, each >= 90% (after a full pytest run) | `uv run --locked python -I scripts/check_coverage.py` |
 | Install the pre-commit hook (once per clone) | `uv run --locked pre-commit install` |
 | Run all pre-commit hooks on all files | `uv run --locked pre-commit run --all-files` |
