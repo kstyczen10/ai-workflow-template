@@ -83,6 +83,12 @@ def test_commit_push_and_pr_creation_require_prompt(
 
 
 @pytest.mark.parametrize("shell", SHELLS)
+@pytest.mark.parametrize("command", ["git tag", "gh release"])
+def test_tags_and_releases_require_prompt(permissions: dict, shell: str, command: str) -> None:
+    assert f"{shell}({command} *)" in permissions["ask"]
+
+
+@pytest.mark.parametrize("shell", SHELLS)
 @pytest.mark.parametrize(
     "command",
     ["gh pr merge", "git push --force", "git push -f", "git reset --hard", "git clean"],

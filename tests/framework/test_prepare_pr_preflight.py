@@ -37,7 +37,7 @@ spec.loader.exec_module(preflight)
 
 def git(repo: Path, *args: str) -> str:
     result = subprocess.run(  # noqa: S603 - fixed argument list, no shell
-        ["git", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args],  # noqa: S607
+        ["git", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args],  # noqa: S607 - git from PATH
         cwd=repo,
         capture_output=True,
         text=True,
@@ -436,7 +436,7 @@ def test_untracked_symlink_to_regular_file_is_special(repo: Path) -> None:
 def test_symlink_in_the_index_is_special(repo: Path) -> None:
     """A link recorded in Git (mode 120000) is special even without a link on disk."""
     blob = subprocess.run(
-        ["git", "hash-object", "-w", "--stdin"],  # noqa: S607
+        ["git", "hash-object", "-w", "--stdin"],  # noqa: S607 - git from PATH
         cwd=repo, input="target.txt", capture_output=True, text=True, check=True,
     ).stdout.strip()  # fmt: skip
     git(repo, "update-index", "--add", "--cacheinfo", f"120000,{blob},indexed-link")

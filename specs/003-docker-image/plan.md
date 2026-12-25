@@ -1,6 +1,6 @@
 # Plan 003: Docker image for releasenote
 
-- Status: Approved (2026-12-23, Krystian Styczeń)
+- Status: Implemented
 - Feature: 003-docker-image
 - Spec: [spec.md](spec.md)
 
@@ -248,6 +248,7 @@ documentation marks each Windows command as NOT VERIFIED.
 
 ## Approval
 
+- Status set to `Implemented` on 2026-12-25 with the owner's permission (M10 plan, Q-7). The content did not change.
 - Approved by Krystian Styczeń, 2026-12-23: "I approve H2 for Spec 003, including decisions P-1 through P-5, the implementation plan, tasks and ADR-0015." with these clarifications, which are included above:
   - "Use temporary negative-control images rather than deliberately committing an incomplete Dockerfile."
   - "Build and test the intended linux/amd64 image explicitly."

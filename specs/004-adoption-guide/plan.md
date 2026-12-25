@@ -1,6 +1,6 @@
 # Plan 004: Optional MCP example and adoption guide
 
-- Status: Approved (2026-12-24, Krystian Styczeń)
+- Status: Implemented
 - Feature: 004-adoption-guide
 - Spec: [spec.md](spec.md)
 
@@ -142,6 +142,7 @@ useful set of tools and count against your usage.
 
 ## Approval
 
+- Status set to `Implemented` on 2026-12-25 with the owner's permission (M10 plan, Q-7). The content did not change.
 - Approved by Krystian Styczeń, 2026-12-24: "I approve H2, Plan 004, the task breakdown, ADR-0016, and decisions P-1 through P-4 as recommended." with these clarifications:
   - "Keep the Microsoft Learn MCP example optional and explicitly document its terms, including commercial-use limitations." (P-1, spec REQ-1)
   - "Correct the missing environment variable description in the specification, including documented exceptions for credential variables." (spec, edge cases)

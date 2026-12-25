@@ -1,6 +1,6 @@
 # Spec 003: Docker image for releasenote
 
-- Status: Approved (2026-12-23, Krystian Styczeń)
+- Status: Implemented
 - Feature: 003-docker-image
 - Owner: Krystian Styczeń
 - Related: M8 (roadmap), FR-07, NFR-02, NFR-03, NFR-07, ADR-0005, ADR-0007, ADR-0014, ADR-0015, Spec 002 (`specs/002-changelog-cli/`)
@@ -185,6 +185,7 @@ Read on 2026-12-22:
 
 ## Approval
 
+- Status set to `Implemented` on 2026-12-25 with the owner's permission (M10 plan, Q-7). The content did not change.
 - Approved by Krystian Styczeń, 2026-12-23: "I approve H1 for Spec 003 and accept recommendations Q-1 through Q-8." with these clarifications, which are included above:
   - "Verify that all proposed image versions, digests and build dependencies are available." (REQ-2, AC-2; results in the plan)
   - "Use an explicit build-context allowlist and verify that unexpected files inside the source directory are excluded." (REQ-4, AC-4)

@@ -20,6 +20,7 @@ their tests in `tests/framework/` on Windows and Linux. Details and limits:
 | Format check | `uv run --locked ruff format --check` |
 | Tests with coverage gate | `uv run --locked pytest` |
 | Tests on a specific Python | `uv run --locked --python 3.13 pytest`; then `uv sync --locked`, or the commit hook fails on Windows |
+| Refresh the installed package after a change of `__version__` ([releasing.md](releasing.md)) | `uv sync --locked --reinstall-package releasenote` |
 | Line and branch coverage, each >= 90% (after a full pytest run) | `uv run --locked python -I scripts/check_coverage.py` |
 | Install the pre-commit hook (once per clone) | `uv run --locked pre-commit install` |
 | Run all pre-commit hooks on all files | `uv run --locked pre-commit run --all-files` |
@@ -93,7 +94,7 @@ Targets from [requirements.md](requirements.md), compared with measurements on 2
 | Target | Measured | State |
 |---|---|---|
 | Hooks < 2 s | 0.17 to 0.25 s per call on a Windows laptop, through the registered command; a test enforces the limit | met |
-| Local full gate < 5 min | 201 s (median of five runs, 199 to 206 s) on the same laptop | met |
+| Local full gate < 5 min | 200 s (median of five runs, 199 to 206 s) on the same laptop | met |
 | CI < 5 min | 278 s on `main` (run 51479681756), 182 s on the last pull request run before it; 491 s once, when the Windows jobs waited about 405 s for a machine | met, with an exception accepted at H3 of M8 |
 
 **Local full gate** means every command in the table "Commands" of [AGENTS.md](../AGENTS.md), one after another, with the tests on both Python

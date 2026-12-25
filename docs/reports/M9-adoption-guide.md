@@ -6,9 +6,9 @@
 |---|---|
 | Milestone | M9 Optional MCP and adoption guide |
 | Date | 2026-12-24 |
-| Status | Pull request [#12](https://github.com/kstyczen10/ai-workflow-template/pull/12) open; two findings of the independent review fixed; human approval pending (H4) |
-| Branch | `docs/adoption-guide` |
-| Reviewer | Three subagents; independent review of the pull request (two medium findings); merge pending |
+| Status | Complete; merged by the human on 2026-12-25 (pull request [#12](https://github.com/kstyczen10/ai-workflow-template/pull/12), squash `208e64c`) |
+| Branch | `docs/adoption-guide` (merged) |
+| Reviewer | Three subagents; independent review of the pull request (two medium findings, both resolved); merged by the human |
 
 The template now has an adoption guide, `CONTRIBUTING.md`, a new README with a quick start of three
 commands, and a list of the 14 manual scenarios for M10. MCP is documented with one inactive example. No
@@ -88,7 +88,13 @@ Run 51567156410 for pull request #12, commit `cf6b4b0`, 2026-12-24:
 | Test, Windows, Python 3.12 and 3.13 | 1430 passed, 7 skipped on each; coverage 100% lines and branches |
 | Docker image (build and test) | 50 container tests passed, none skipped |
 
-The commit that adds this record changes only documents. Its CI run 51568459428 at `0181d93` passed 7 of 7 jobs [Verified]. CI for the fixes after the pull request review was pending when this was written; its result is linked in the pull request.
+The commit that adds this record changes only documents. Its CI run 51568459428 at `0181d93` passed 7 of 7 jobs [Verified].
+After the report was written [Verified]:
+
+| CI run | Commit | Result |
+|---|---|---|
+| [51699813505](https://github.com/kstyczen10/ai-workflow-template/actions/runs/51699813505) | `0945c58`, the reviewed head | 7 of 7 passed; Ubuntu 1432 passed, 5 skipped; Windows 1430 passed, 7 skipped; coverage 100%; 50 container tests; 108 s |
+| [51705223590](https://github.com/kstyczen10/ai-workflow-template/actions/runs/51705223590) | `208e64c` on `main` | 7 of 7 passed, same test counts; 112 s |
 
 ### Test first
 
@@ -151,6 +157,7 @@ gates passed, and in the Python 3.13 run of B, C and E. Those three runs were re
 
 The local gate misses its target: `pytest` took 122 s against 30 s. Hooks (0.17 to 0.25 s) and CI (278 s on `main`) meet theirs. No test or
 threshold was removed. Details are in [quality-gates.md](../quality-gates.md#time-targets-nfr-07); the decision belongs to M10.
+It was taken in [ADR-0017](../adr/0017-local-gate-time-target.md).
 
 ### Reviews
 
@@ -238,19 +245,19 @@ Limitations:
 |---|---|
 | Branch | `docs/adoption-guide` |
 | Base | `main` at `3c4098b` |
-| Commits in this milestone | `cf6b4b0` (implementation), `0181d93` (record), then the commit with the review fixes |
-| Working tree | clean after the commit with the review fixes |
-| Pushed | yes; pull request [#12](https://github.com/kstyczen10/ai-workflow-template/pull/12), open, not merged |
+| Commits in this milestone | `cf6b4b0` (implementation), `0181d93` (record), `0945c58` (review fixes); squashed as `208e64c` |
+| Working tree | clean at the merge; the merged tree is identical to `0945c58` |
+| Pushed | yes; pull request [#12](https://github.com/kstyczen10/ai-workflow-template/pull/12), merged 2026-12-25T01:54:45Z by the human |
 
 ## 14. Recommended next steps
 
-1. Review and merge of pull request #12 by the human (H4), once CI for the review fixes has passed.
-2. After the merge: enable "Template repository" in the GitHub settings (it is off, read on 2026-12-24).
-3. Plan M10: the scenarios V-1 to V-14 and a decision on NFR-07.
+1. M10: the scenarios V-1 to V-14 and the release, see the [M10 report](M10-release.md).
+
+"Template repository" is on [Verified: read on 2026-12-25].
 
 ## 15. Items requiring human approval
 
 - [x] H1: Spec 004 (2026-12-24).
 - [x] H2: plan, tasks, ADR-0016, P-1 to P-4, and the listed files for the review packet (2026-12-24).
 - [x] H3: commit, push and pull request #12 (2026-12-24).
-- [ ] H4: independent review and merge (human only).
+- [x] H4: independent review and merge of the pull request (human, 2026-12-25).
