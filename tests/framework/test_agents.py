@@ -407,7 +407,7 @@ def test_samples_contain_no_secret_like_values() -> None:
 def test_samples_apply_to_the_current_tree(name: str) -> None:
     """`git apply --check` only checks; it never changes the working tree."""
     result = subprocess.run(  # noqa: S603 - fixed argument list, no shell
-        ["git", "apply", "--check", str(FIXTURES / name)],  # noqa: S607
+        ["git", "apply", "--check", str(FIXTURES / name)],  # noqa: S607 - git from PATH
         cwd=ROOT, capture_output=True, text=True, check=False,
     )  # fmt: skip
     assert result.returncode == 0, result.stderr

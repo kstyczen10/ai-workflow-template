@@ -1,6 +1,6 @@
 # Plan 001: Conventional Commits parsing and Semantic Versioning
 
-- Status: Approved (2026-12-22, Krystian Styczeń)
+- Status: Implemented
 - Feature: 001-commits-semver
 - Spec: [spec.md](spec.md)
 
@@ -201,4 +201,5 @@ Other checks:
 
 ## Approval
 
+- Status set to `Implemented` on 2026-12-25 with the owner's permission (M10 plan, Q-7). The content did not change.
 - Approved by Krystian Styczeń, 2026-12-22: "I approve H2, the Spec 001 implementation plan and ADR-0013." Clarifications in the same message: full-string matching for version validation, including rejection of trailing newlines; the coverage checker rejects malformed, inconsistent or missing coverage data; empty breaking-change descriptions and malformed footer tokens clarified and tested; review packet rebuilt and relevant reviews repeated after substantive fixes.

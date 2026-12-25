@@ -24,7 +24,7 @@ in every run, with 1430 tests passed and 7 skipped on each Python version.
 | Sync (twice), lint, format, coverage check, lockfile | 2.4 s | 1.6 s | 1.6 s | 1.6 s | 1.9 s |
 | **Complete gate**, with the time between the steps | **199.5 s** | **199.8 s** | **200.3 s** | **206.4 s** | **201.2 s** |
 
-The median is 201 s. The same laptop was slower at other times: one test run took 106 s earlier that day and 122 s on 2026-12-24.
+The median is 200 s. The same laptop was slower at other times: one test run took 106 s earlier that day and 122 s on 2026-12-24.
 With 122 s for each test run, the complete gate would take about 255 s. This value is calculated, not measured.
 
 ## Decision
@@ -57,3 +57,5 @@ slower days that were already seen. A target that fails without a change in the 
 - The measurements come from one Windows laptop. Other computers, Linux and macOS were not measured locally.
 - The assertion in `tests/test_adoption_docs.py` that repeats the target, and its negative controls, follow this decision.
 - Accepted by Krystian Styczeń on 2026-12-25 ("I approve ADR-0017 and the new five-minute local full-gate target.").
+- Corrected on 2026-12-25 after the independent review of pull request #13: the median is 200.3 s; the first version said 201 s. The table and
+  the decision did not change.

@@ -31,7 +31,7 @@ spec.loader.exec_module(build_packet)
 
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(  # noqa: S603 - fixed argument list, no shell
-        ["git", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args],  # noqa: S607
+        ["git", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args],  # noqa: S607 - git from PATH
         cwd=repo, capture_output=True, text=True, env={**os.environ, **GIT_ENV}, check=True,
     ).stdout  # fmt: skip
 

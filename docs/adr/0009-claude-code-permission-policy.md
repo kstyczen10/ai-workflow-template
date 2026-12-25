@@ -63,3 +63,8 @@ cmdlets remain denied.
 - Rules can be bypassed by indirect means (see `docs/security-model.md`); hooks
   (M4) and containers are the next layers.
 - Agents editing their own configuration are prompted; this includes this repository's maintainers' agents.
+
+*Note (M10, 2026-12-25): the owner approved two more `ask` rules, `Bash(gh release *)` and
+`PowerShell(gh release *)` (M10 plan, D-7). No rule named these commands before, although a release is public
+and can be hard to undo. All earlier rules are unchanged. The form was checked again in the official
+documentation (code.claude.com/docs/en/permissions, read on 2026-12-25).*

@@ -104,7 +104,7 @@ def test_quick_start_counter_sees_joined_and_split_commands() -> None:
 def repository_files() -> set[str]:
     """Tracked files, and new files so that a gap is found before the commit."""
     result = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "-z"],  # noqa: S607
+        ["git", "ls-files", "-co", "--exclude-standard", "-z"],  # noqa: S607 - git from PATH
         cwd=ROOT, capture_output=True, check=True,
     )  # fmt: skip
     return {n for n in result.stdout.decode("utf-8").split("\0") if n and (ROOT / n).is_file()}
@@ -362,8 +362,8 @@ def test_time_targets_of_nfr_07_are_compared_with_measurements() -> None:
     ("old", "new"),
     [
         ("| met |", "| **not met** |"),
-        ("| 201 s ", "| 301 s "),
-        ("| 201 s (median of five runs, 199 to 206 s)", "| slow"),
+        ("| 200 s ", "| 301 s "),
+        ("| 200 s (median of five runs, 199 to 206 s)", "| slow"),
         ("199 to 206 s", "199 to 306 s"),
         ("| CI < 5 min |", "| CI |"),
         ("| met, with an exception accepted at H3 of M8 |", "| met |"),

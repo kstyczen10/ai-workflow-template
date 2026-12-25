@@ -1,6 +1,6 @@
 # Plan 002: Markdown changelog and command-line interface
 
-- Status: Approved (2026-12-22, Krystian Styczeń)
+- Status: Implemented
 - Feature: 002-changelog-cli
 - Spec: [spec.md](spec.md)
 
@@ -275,4 +275,5 @@ Tests come before the code. Each test names its acceptance criterion.
 
 ## Approval
 
+- Status set to `Implemented` on 2026-12-25 with the owner's permission (M10 plan, Q-7). The content did not change.
 - Approved by Krystian Styczeń, 2026-12-22: "I approve H2, including decisions P-1 through P-4, with one correction identified during independent verification." The correction: forgetting `-z` does not always give an invalid message (see Risks and rollback). The same message asks for regression tests of this ambiguity, no heuristic format detection and no change to Spec 001 behaviour.

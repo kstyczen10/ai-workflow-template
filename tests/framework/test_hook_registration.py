@@ -27,7 +27,16 @@ HOOKS = SETTINGS["hooks"]
 M3_PERMISSIONS_SHA256 = "9fdcab97063656c27c3d5316a915626ab79134b9ad0e04abf44f8d5156f6ed0e"
 # M5 (decision D2b): stricter ask rules so acceptEdits mode does not auto-approve rm.
 # M9 (Spec 004, Q-3 and P-2): file tools ask before they write an active MCP configuration.
-APPROVED_ADDITIONS = {"ask": ["Bash(rm *)", "Bash(rmdir *)", "Edit(.mcp.json)"]}
+# M10 (plan, D-7, approved by the owner on 2026-12-25): releases are public, so they ask first.
+APPROVED_ADDITIONS = {
+    "ask": [
+        "Bash(rm *)",
+        "Bash(rmdir *)",
+        "Edit(.mcp.json)",
+        "Bash(gh release *)",
+        "PowerShell(gh release *)",
+    ]
+}
 
 INVOCATION_PREFIX = [
     "run",

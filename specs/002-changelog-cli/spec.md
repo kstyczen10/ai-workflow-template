@@ -1,6 +1,6 @@
 # Spec 002: Markdown changelog and command-line interface
 
-- Status: Approved (2026-12-22, Krystian Styczeń)
+- Status: Implemented
 - Feature: 002-changelog-cli
 - Owner: Krystian Styczeń
 - Related: M7 (roadmap), ADR-0003, ADR-0013, ADR-0014, Spec 001 (`specs/001-commits-semver/`), CommonMark 0.31.2 (https://spec.commonmark.org/0.31.2/), GitHub Flavored Markdown (https://github.github.com/gfm/), Keep a Changelog 1.1.0 (https://keepachangelog.com/en/1.1.0/)
@@ -405,6 +405,7 @@ clarifications recorded under Approval.
 
 ## Approval
 
+- Status set to `Implemented` on 2026-12-25 with the owner's permission (M10 plan, Q-7). The content did not change.
 - Approved by Krystian Styczeń, 2026-12-22: "I approve H1 for Spec 002 and accept the recommendations Q-1 through Q-11, with the following clarifications". The clarifications are included above:
   - Unicode whitespace normalisation is defined explicitly, including non-breaking spaces (REQ-9, AC-9).
   - Invalid message numbers are one-based after blank messages have been skipped (REQ-3, AC-3).

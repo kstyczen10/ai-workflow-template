@@ -29,7 +29,7 @@ In addition to its own acceptance criteria, every milestone must:
 | M7 Demo application `releasenote` | Done (PR #9 and PR #10 merged; CI on `main` passed) |
 | M8 Docker | Done (PR #11 merged; CI on `main` passed) |
 | M9 Optional MCP and adoption guide | Done (PR #12 merged; CI on `main` passed) |
-| M10 Release v1.0.0 | In progress (plan approved 2026-12-25) |
+| M10 Release v1.0.0 | In progress (plan approved 2026-12-25; PR #13 merged), see the [report](reports/M10-release.md) |
 
 ## M0 Foundation
 

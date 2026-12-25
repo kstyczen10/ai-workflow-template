@@ -29,7 +29,7 @@ written for both the `Bash` and the `PowerShell` tools.
 | List | Purpose | Examples |
 |---|---|---|
 | `allow` | Routine, read-only or project-local commands run without a prompt | `uv run --locked pytest *`, `uv run --locked ruff check *`, `git status *`, `git diff *` |
-| `ask` | State-changing or outward-facing actions always prompt | `git commit *`, `git push *`, `gh pr create *`, `gh api *`, `uv add *`, `rm *` and `rmdir *` (M5, so `acceptEdits` mode does not auto-approve them), `WebFetch`, edits to `.claude/**`, `.github/**`, `pyproject.toml`, `AGENTS.md` |
+| `ask` | State-changing or outward-facing actions always prompt | `git commit *`, `git push *`, `git tag *`, `gh pr create *`, `gh release *` (M10), `gh api *`, `uv add *`, `rm *` and `rmdir *` (M5, so `acceptEdits` mode does not auto-approve them), `WebFetch`, edits to `.claude/**`, `.github/**`, `pyproject.toml`, `AGENTS.md` |
 | `deny` | Never allowed | `gh pr merge *`, `git push --force *`, `git reset --hard *`, `git clean *`, `git config *`, `rm -rf *`, `Remove-Item *` (any PowerShell deletion), `curl *`, `wget *`, `Invoke-WebRequest *`, reading `.env*`, keys, `secrets/`, `~/.ssh`, `~/.aws` |
 
 `disableBypassPermissionsMode` is set to `"disable"`, so `bypassPermissions` mode

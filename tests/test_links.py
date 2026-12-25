@@ -58,7 +58,7 @@ def broken_links(root: Path, document: str, listed: set[str]) -> list[str]:
 
 def test_links_in_all_documents_resolve() -> None:
     listed = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "-z"],  # noqa: S607
+        ["git", "ls-files", "-co", "--exclude-standard", "-z"],  # noqa: S607 - git from PATH
         cwd=ROOT, capture_output=True, check=True,
     ).stdout.decode("utf-8").split("\0")  # fmt: skip
     files = {name for name in listed if name and (ROOT / name).is_file()}

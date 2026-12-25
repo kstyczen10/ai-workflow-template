@@ -80,8 +80,8 @@ def agent_and_skill_files(paths: Iterable[str]) -> list[str]:
 
 
 def git_files(*options: str) -> list[str]:
-    result = subprocess.run(  # noqa: S603
-        ["git", "ls-files", "-z", *options],  # noqa: S607
+    result = subprocess.run(  # noqa: S603 - fixed argument list, no shell
+        ["git", "ls-files", "-z", *options],  # noqa: S607 - git from PATH
         cwd=ROOT, capture_output=True, check=True,
     )  # fmt: skip
     return [name for name in result.stdout.decode("utf-8").split("\0") if name]

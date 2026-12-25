@@ -66,6 +66,7 @@ Other agents can read `AGENTS.md`, but the permission rules, hooks, skills and s
 - Demo application: [usage](docs/releasenote.md), [in a container](docs/docker.md)
 - Project: [requirements](docs/requirements.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [specs](specs/README.md)
 - Taking part: [contributing](CONTRIBUTING.md), [security policy](SECURITY.md)
+- Releases: [changelog](CHANGELOG.md), [how a release is made](docs/releasing.md)
 
 ## License
 

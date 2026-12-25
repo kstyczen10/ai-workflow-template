@@ -1,6 +1,6 @@
 # Spec 001: Conventional Commits parsing and Semantic Versioning
 
-- Status: Approved (2026-12-22, Krystian Styczeń)
+- Status: Implemented
 - Feature: 001-commits-semver
 - Owner: Krystian Styczeń
 - Related: M7 (roadmap), ADR-0003, ADR-0013 (accepted), Conventional Commits 1.0.0 (https://www.conventionalcommits.org/en/v1.0.0/), Semantic Versioning 2.0.0 (https://semver.org/spec/v2.0.0.html)
@@ -354,6 +354,7 @@ Requirements of this application:
 
 ## Approval
 
+- Status set to `Implemented` on 2026-12-25 with the owner's permission (M10 plan, Q-7). The content did not change.
 - Amended by Krystian Styczeń, 2026-12-22, after the merge: "Resolve the outstanding documentation clarifications from Spec 001." Amended: REQ-7 (`NONE` for any valid version), REQ-13 and AC-16 (directly built versions). The wording now matches the merged code and tests; no behaviour changed.
 - Amended by Krystian Styczeń, 2026-12-22, before H3: "Amend REQ-3 to match the implemented footer validation behaviour." Amended: REQ-3 (a malformed breaking footer is also rejected inside the footer section; which other spellings are footers, found by the fourth review) and AC-5 (the matching examples). The same message keeps the strict detection of ADR-0013 item 6: "Keep strict malformed-breaking detection as documented in ADR-0013. Do not expand the parser scope."
 - Amended by Krystian Styczeń, 2026-12-22, with the H2 approval: "I approve H2, the Spec 001 implementation plan and ADR-0013." Clarifications in the same message: full-string matching for version validation, including rejection of trailing newlines; the coverage checker rejects malformed, inconsistent or missing coverage data; empty breaking-change descriptions and malformed footer tokens clarified and tested; review packet rebuilt and relevant reviews repeated after substantive fixes. Amended: REQ-2 (token start), REQ-3 (empty and malformed breaking footers, malformed tokens), REQ-6 (full-string match), AC-4, AC-5, AC-8 and AC-12; REQ-15 already requires repeated reviews after fixes through the fix-or-decide rule, made explicit in the plan.

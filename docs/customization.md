@@ -129,6 +129,9 @@ must pass before you merge.
 5. Rewrite `docs/reports/LATEST.md` with your own first status. Agents read it at the start of every session.
 6. `docs/verification.md`: remove the scenarios that no longer apply: V-9 if you replaced the demo, V-10 and V-11 if you dropped
    Docker, and V-13, which tests this guide.
+7. `CHANGELOG.md`: delete everything below the title; it is the history of the template. Your first release adds the first section.
+8. `docs/releasing.md`: replace the names, and remove the paragraph about the template's first release and the section *What was tried*. If you
+   removed the demo, `releasenote` is gone too: describe how you write the changelog instead, and remove the link to `docs/releasenote.md`.
 
 **Check:** `uv run --locked pytest` passes. `tests/test_links.py` names every link that points to a deleted file or heading.
 
@@ -179,7 +182,7 @@ control with a stronger one. The most important ones:
 
 - `deny` for merging, force pushes, history rewriting, recursive deletion, `git config`, web downloads (`curl`, `wget` and the PowerShell
   commands) and reading of secrets;
-- `ask` for commits, pushes, pull requests, `gh api` (it can merge too), dependencies, `WebFetch`, and edits of `.claude/**`, `.github/**`,
+- `ask` for commits, pushes, tags, pull requests, releases, `gh api` (it can merge too), dependencies, `WebFetch`, and edits of `.claude/**`, `.github/**`,
   `pyproject.toml`, the instruction files and `.mcp.json`.
 
 If a hook blocks something you need, run that command yourself or change the hook with a test. Do not switch hooks
@@ -250,7 +253,8 @@ A test compares this table with the repository. `*` stands for any text.
 | `tests/test_smoke.py` | Package | Edit (step 2) |
 | `Dockerfile`, `.dockerignore`, `docker/build-constraints.txt`, `docs/docker.md`, `tests/test_docker_files.py`, `tests/container/*`, `.github/workflows/ci.yml` | Docker | Edit, or remove all together (step 3) |
 | `AGENTS.md`, `.claude/agents/security-reviewer.md`, `docs/agents.md` | Rules | Edit (step 5) |
-| `README.md`, `CONTRIBUTING.md`, `LICENSE`, `SECURITY.md`, `docs/architecture.md`, `docs/quality-gates.md`, `docs/requirements.md`, `docs/roadmap.md`, `docs/verification.md` | Documents | Edit (step 4) |
+| `README.md`, `CONTRIBUTING.md`, `LICENSE`, `SECURITY.md`, `docs/architecture.md`, `docs/quality-gates.md`, `docs/releasing.md`, `docs/requirements.md`, `docs/roadmap.md`, `docs/verification.md` | Documents | Edit (step 4) |
+| `CHANGELOG.md` | Documents | Rewrite: keep only the title (step 4) |
 | `specs/README.md`, `tests/framework/test_agents.py`, `tests/framework/test_spec_templates.py`, `tests/fixtures/agent-samples/*` | Samples | Keep: the name is only example text (exception: step 4 for deleted reports) |
 | `specs/0*`, `docs/reports/M*` | History | Keep or delete together (step 4) |
 | `docs/adr/*` | History | Keep (step 4) |

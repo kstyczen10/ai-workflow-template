@@ -46,3 +46,8 @@ every merge. Agents never merge.
   `.claude/` before trusting a repository.
 - [VERIFY] before M3/M4: permission rule syntax, hook event names, hook input
   JSON, exit-code semantics, and the shell used for hooks on Windows.
+
+*Note (M10, 2026-12-25): the [VERIFY] item above is settled. The rule syntax was verified in M3
+([ADR-0009](0009-claude-code-permission-policy.md)), the hook events, input, exit codes and the way hooks
+start on Windows in M4 ([ADR-0010](0010-claude-code-hooks.md)). The list of rules above is the direction
+of that time; the rules in force are in [security-model.md](../security-model.md).*

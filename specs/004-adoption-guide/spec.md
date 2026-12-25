@@ -1,6 +1,6 @@
 # Spec 004: Optional MCP example and adoption guide
 
-- Status: Approved (2026-12-24, Krystian Styczeń)
+- Status: Implemented
 - Feature: 004-adoption-guide
 - Owner: Krystian Styczeń
 - Related: M9 (roadmap), FR-09, FR-10, NFR-02, NFR-04, NFR-07, ADR-0003, ADR-0005, ADR-0008, ADR-0009, ADR-0010, ADR-0015, ADR-0016
@@ -267,6 +267,7 @@ documentation names only `.mcp.json` for project servers; AC-2 checks it.
 
 ## Approval
 
+- Status set to `Implemented` on 2026-12-25 with the owner's permission (M10 plan, Q-7). The content did not change.
 - Approved by Krystian Styczeń, 2026-12-24: "I approve Spec 004 (M9) and the recommended decisions Q1–Q8. H1 is approved." with these additional requirements, which are included above:
   - "Keep MCP strictly optional and disabled by default." (REQ-2)
   - "Verify the intended scope of the `.mcp.json` permission rule and document its limitations." (REQ-13, AC-13)
