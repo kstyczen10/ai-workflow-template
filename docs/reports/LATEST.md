@@ -1,33 +1,35 @@
-# Latest Milestone: M8 Docker (complete, pending human review)
+# Latest Milestone: M9 Optional MCP and Adoption Guide
 
-- Date: 2026-12-23
-- Status: implemented, tested in CI and reviewed by the three subagents; **awaiting H3**. Draft pull request [#11](https://github.com/kstyczen10/ai-workflow-template/pull/11), branch `feat/docker`.
-- Report: [M8-docker.md](M8-docker.md); reviews in [M8-reviews/](M8-reviews/); [Spec 003](../../specs/003-docker-image/spec.md), [ADR-0015](../adr/0015-container-image-policy.md).
-- Next: M9 is not started and needs approval.
-- Previous: [M7-demo-application.md](M7-demo-application.md) (merged, PR #9 `aab3335` and PR #10 `05e32b4`).
+- Date: 2026-12-25
+- Status: **pull request [#12](https://github.com/kstyczen10/ai-workflow-template/pull/12) open; the two findings of its independent review are fixed, awaiting H4.** Not merged. Branch `docs/adoption-guide`, base `main` at `3c4098b`.
+- Report: [M9-adoption-guide.md](M9-adoption-guide.md); reviews in [M9-reviews/](M9-reviews/); [Spec 004](../../specs/004-adoption-guide/spec.md); [ADR-0016](../adr/0016-optional-mcp-policy.md).
+- Previous: [M8-docker.md](M8-docker.md) (merged, PR #11, `3c4098b`).
 
-## Outcome (M8)
+## Outcome
 
-- A Linux image (`linux/amd64`) runs `releasenote` as user 10001 with the same bytes and exit codes as outside the container. Usage: [docker.md](../docker.md).
-- The CI job `Docker image (build and test)` builds and tests it. The image is not published, and Docker is not installed on the development machine.
+- [customization.md](../customization.md) explains in nine steps how to adapt the template; `CONTRIBUTING.md` and a new README with a three-command quick start.
+- [mcp.md](../mcp.md) and `.mcp.example.json`: MCP is optional and off. One new `ask` rule, `Edit(.mcp.json)`; everything else in the permission policy is unchanged.
+- [verification.md](../verification.md) lists the 14 manual scenarios for M10.
 
 ## Verified
 
-- CI run 51218057282 at `70f3a9c`: 7/7 jobs, 50 container tests, none skipped. Later runs are in the pull request.
-- Size 43.1 MB compressed, 114.8 MB unpacked; 34 kB added to the base image.
-- Highest memory peak 773 MiB for a 10 MiB input (limit 1 GiB, no swap), 3.9 to 6.7 s. Docker job 67 to 102 s in the runs that passed.
-- Two review rounds with all three subagents, without blocking findings.
-- At 256 MiB, the kernel stops the command: `OOMKilled` true, code 137, empty stdout.
+- All local gates on Windows with Python 3.12 and 3.13; coverage 100%.
+- CI run [51567156410](https://github.com/kstyczen10/ai-workflow-template/actions/runs/51567156410) at `cf6b4b0`: 7 of 7 required jobs passed, with Linux and container tests; also at `0181d93`.
+- The corrected guide was followed in five scratch copies up to its commit in step 7: demo replaced or renamed, Docker dropped or kept (image not built), history kept or deleted. Tests with a time limit failed in some parallel runs; the same tests passed in a later run of each copy.
+- Quick start with an empty cache: the published revision without M9, and a local snapshot with M9.
+- No MCP server is configured or was contacted.
 
 ## NOT VERIFIED
 
-- Docker commands on Windows, other architectures, other container programs.
-- How Dependabot handles the new `docker` entry, until its first pull request.
-- Carried over: GitHub rendering with repository context (M7); the M6, M5 and M4 items in [M6-subagents.md](M6-subagents.md).
+- CI for the review fixes: pending when this was written; the result is linked in the pull request.
+- Guide: step 8 (GitHub settings), the image of a renamed project, and "replace the demo, keep Docker".
+- A connection to the example server; the published revision with M9; adoption by a second person.
+- V-1 to V-14: all `NOT RUN`.
 
-## Awaiting human approval
+## Open
 
-1. H3: mark pull request #11 as ready for review.
-2. H4: independent review and merge (human only).
-3. After the merge, by the owner: add `Docker image (build and test)` to the required checks.
-4. Carried over: the M5 manual scenarios; owner steps (enable private vulnerability reporting; delete scratch folders).
+1. H4: review and merge of pull request #12, once CI for the review fixes has passed (human only).
+2. NFR-07: the local gate takes about 2 minutes instead of 30 s. Decision in M10.
+3. Owner, after the merge: enable "Template repository" on GitHub. Delete the scratch folders of earlier live tests.
+
+Do not start M10 before it is approved.

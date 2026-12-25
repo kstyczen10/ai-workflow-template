@@ -1,43 +1,71 @@
 # ai-workflow-template
 
-Reusable AI-assisted software engineering framework with agent workflows, skills, quality gates and CI/CD.
+A template for AI-assisted development with Claude Code, in which people approve and tests decide.
 
 [![CI](https://github.com/kstyczen10/ai-workflow-template/actions/workflows/ci.yml/badge.svg)](https://github.com/kstyczen10/ai-workflow-template/actions/workflows/ci.yml)
 
-> **Status:** early development (milestone M8, Docker). See the [roadmap](docs/roadmap.md).
+> **Status:** milestones M0 to M9 of 10. There is no release yet; see the [roadmap](docs/roadmap.md) and the
+> [latest report](docs/reports/LATEST.md).
 
 ## What this is
 
-A template for AI-assisted development with Claude Code (and other coding agents
-via `AGENTS.md`), covering Spec-Driven Development, context engineering, secure
-permissions, hooks, subagents, skills and quality gates. Every framework element
-is demonstrated on a small demo application, `releasenote`.
+Coding agents are fast, but they forget context, claim success too early and can run harmful commands. This repository shows one
+way to work with that. Every part except the optional MCP example is demonstrated on a small Python application, `releasenote`, which turns Conventional Commits
+into a version number and a changelog.
+
+| Part | What it does | Read |
+|---|---|---|
+| Spec-driven workflow | spec, plan, tasks, implementation, review, with four approval points for a person | [workflow](docs/workflow.md) |
+| Agent instructions | one short rule file for all agents; everything else is read on demand | [AGENTS.md](AGENTS.md), [context](docs/context-engineering.md) |
+| Permission rules | routine commands run, risky ones ask, destructive ones are denied | [security model](docs/security-model.md) |
+| Guard hooks | tested Python scripts that check shell commands and file paths | [security model](docs/security-model.md) |
+| Reviewer subagents | three read-only reviewers for code, security and tests | [agents](docs/agents.md) |
+| Skills | `/write-spec`, `/write-adr`, `/prepare-pr` | [workflow](docs/workflow.md) |
+| Quality gates | tests with line and branch coverage on Windows and Linux; Ruff, secret scan and container tests on Linux | [quality gates](docs/quality-gates.md) |
+| Decisions and reports | ADRs, and a report per milestone that separates verified from assumed | [ADRs](docs/adr/), [reports](docs/reports/) |
+| MCP (optional) | an inactive example; nothing is connected | [MCP](docs/mcp.md) |
 
 ## Quick start
 
-Requirements: [uv](https://docs.astral.sh/uv/).
+You need Git and [uv](https://docs.astral.sh/uv/).
 
 ```shell
-uv sync --locked
+git clone https://github.com/kstyczen10/ai-workflow-template.git
+cd ai-workflow-template
 uv run --locked pytest
-uv run --locked pre-commit install
 ```
 
-`--locked` fails instead of silently changing `uv.lock`. All checks are listed in
-[docs/quality-gates.md](docs/quality-gates.md).
+The last command also creates the environment from the lockfile. The first run downloads the packages, and Python if needed. The tests
+took about two minutes on a Windows laptop; a few are skipped because they need Linux or Docker. If you want to commit, continue with
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Documentation
+## Use it for your own project
 
-- [Using the demo application `releasenote`](docs/releasenote.md), also [in a container](docs/docker.md)
-- [Agent instructions](AGENTS.md) (Claude Code: [CLAUDE.md](CLAUDE.md))
-- [Requirements](docs/requirements.md)
-- [Architecture](docs/architecture.md)
-- [Roadmap and milestone acceptance criteria](docs/roadmap.md)
-- [Quality gates and CI](docs/quality-gates.md)
-- [Context engineering](docs/context-engineering.md)
-- [Security model](docs/security-model.md) and [security policy](SECURITY.md)
-- [Architecture Decision Records](docs/adr/)
-- [Milestone reports](docs/reports/) (latest: [LATEST.md](docs/reports/LATEST.md))
+Follow [docs/customization.md](docs/customization.md). It covers renaming the package, replacing the demo, keeping or dropping Docker,
+adjusting permissions safely and setting up GitHub.
+
+## Work with Claude Code
+
+1. Start `claude` in the repository and accept the workspace only after you have read `.claude/settings.json` and `.claude/hooks/`. Hooks are
+   programs that run with your rights.
+2. Begin in plan mode with a small feature: `/write-spec <name>`.
+3. Approve the spec and the plan yourself. Agents have to ask before they commit or push, and merging is left to you. Permission rules back
+   this up for the usual forms of these commands, not for every possible one.
+
+Other agents can read `AGENTS.md`, but the permission rules, hooks, skills and subagents work only in Claude Code.
+
+## Limits
+
+- Rules and hooks reduce mistakes. **They are not a sandbox**; known gaps are listed in the [security model](docs/security-model.md#known-gaps).
+- Some checks need a person and are still open: [manual scenarios](docs/verification.md).
+- Reviews by subagents vary between runs and never replace a human review.
+- The template supports Python 3.12 and 3.13. Using it for another language was not tested.
+
+## More documents
+
+- Demo application: [usage](docs/releasenote.md), [in a container](docs/docker.md)
+- Project: [requirements](docs/requirements.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [specs](specs/README.md)
+- Taking part: [contributing](CONTRIBUTING.md), [security policy](SECURITY.md)
 
 ## License
 

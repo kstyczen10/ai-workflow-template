@@ -41,6 +41,24 @@ written for both the `Bash` and the `PowerShell` tools.
 replaced with a notice instead of being run. Such commands would otherwise run
 while the skill loads, without a prompt and without PreToolUse hooks.
 
+### MCP configuration
+
+No MCP server is active, and none is approved by a committed setting
+([ADR-0016](adr/0016-optional-mcp-policy.md), [mcp.md](mcp.md)). The `ask` rule `Edit(.mcp.json)`
+(M9) is one layer against an unnoticed change. Its scope was measured on 2026-12-24 on Windows with
+Claude Code 2.1.353 in `acceptEdits` mode, one run each, with shell commands that were allowed in advance:
+
+| Way of writing `.mcp.json` | Rule alone (measured with a stand-in name) | With Claude Code's built-in protection |
+|---|---|---|
+| Write tool: root, subdirectory, other letter case | stopped | stopped |
+| Shell redirect, `tee`, `cp` | **not stopped** | stopped |
+| A script that opens the file itself | **not stopped** | **not stopped** |
+
+Not covered or not measured: other modes, Linux, `claude mcp add --scope project`, files that arrive through Git,
+servers from personal settings, plugins, connectors or `--mcp-config`. In `auto` mode the built-in protection
+leaves the decision to a classifier. `tests/framework/test_mcp_policy.py` therefore fails when a tracked or
+new file has this name, at any depth (a file that Git ignores: only in the root). That is a check afterwards, not a block.
+
 ### How rules are evaluated (documented behaviour)
 
 - Order is **deny, then ask, then allow**; the first matching list decides. A broad
@@ -175,6 +193,9 @@ are partly covered by the guard hooks above, which are themselves best effort:
     does not cover Glob or a Grep without a path or glob). Managed settings or
     the `--agents` flag can replace a project agent of the same name. Live results
     are in `docs/reports/M6-subagents.md`.
+16. **MCP tools (M9).** Hooks and shell rules do not see them, so a server's tool can do what a rule for
+    `git` or `gh` forbids. They need their own `mcp__` rules. Arguments of a tool call leave the machine.
+    See [mcp.md](mcp.md).
 
 ## Verifying the policy
 

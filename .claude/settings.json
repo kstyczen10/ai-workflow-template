@@ -74,6 +74,7 @@
       "Edit(CLAUDE.md)",
       "Edit(SECURITY.md)",
       "Edit(docs/security-model.md)",
+      "Edit(.mcp.json)",
       "WebFetch"
     ],
     "deny": [

@@ -315,7 +315,7 @@ def test_recorded_samples_are_valid_and_sanitized(path: Path) -> None:
     assert unsanitized(text) == [], path.name
 
 
-REVIEWS_DIRS = {"001": "M7-reviews", "002": "M7-reviews", "003": "M8-reviews"}
+REVIEWS_DIRS = {"001": "M7-reviews", "002": "M7-reviews", "003": "M8-reviews", "004": "M9-reviews"}
 REVIEWED_CODE = {
     "001": {"src/releasenote/commits.py", "src/releasenote/version.py"},
     "002": {
@@ -332,15 +332,28 @@ REVIEWED_CODE = {
         "docker/build-constraints.txt",
         "tests/container/test_image.py",
     },
+    "004": {
+        ".claude/settings.json",
+        ".mcp.example.json",
+        "docs/adr/0016-optional-mcp-policy.md",
+        "docs/customization.md",
+        "docs/mcp.md",
+        "docs/security-model.md",
+        "docs/verification.md",
+        "tests/framework/test_hook_registration.py",
+        "tests/framework/test_mcp_policy.py",
+        "tests/test_adoption_docs.py",
+        "tests/test_claude_settings.py",
+        "tests/test_links.py",
+    },
 }
 
 
 @pytest.mark.parametrize("spec", REVIEWED_CODE)
 @pytest.mark.parametrize("agent", AGENT_NAMES)
 def test_spec_review_reports(spec: str, agent: str) -> None:
-    """Spec 001 AC-18, Spec 002 AC-15, Spec 003 AC-12: one report per subagent, valid against
-    its packet manifest,
-    complete and sanitised."""
+    """Spec 001 AC-18, Spec 002 AC-15, Spec 003 AC-12, Spec 004 AC-11: one report per subagent,
+    valid against its packet manifest, complete and sanitised."""
     path = ROOT / "docs" / "reports" / REVIEWS_DIRS[spec] / f"{spec}-{agent}.md"
     assert path.is_file(), f"missing {path.name}"
     text = path.read_text(encoding="utf-8")

@@ -1,7 +1,7 @@
 # Quality Gates
 
 How changes are checked before they reach `main`. Level L0 (agent hooks) exists
-since M4; L3 (AI review) is added in a later milestone; see [architecture.md](architecture.md).
+since M4, and L3 (AI review, advisory) since M6: [agents.md](agents.md). See also [architecture.md](architecture.md).
 
 ## L0: Claude Code hooks (`.claude/hooks/`)
 
@@ -19,7 +19,7 @@ their tests in `tests/framework/` on Windows and Linux. Details and limits:
 | Lint | `uv run --locked ruff check` |
 | Format check | `uv run --locked ruff format --check` |
 | Tests with coverage gate | `uv run --locked pytest` |
-| Tests on a specific Python | `uv run --locked --python 3.13 pytest` |
+| Tests on a specific Python | `uv run --locked --python 3.13 pytest`; then `uv sync --locked`, or the commit hook fails on Windows |
 | Line and branch coverage, each >= 90% (after a full pytest run) | `uv run --locked python -I scripts/check_coverage.py` |
 | Install the pre-commit hook (once per clone) | `uv run --locked pre-commit install` |
 | Run all pre-commit hooks on all files | `uv run --locked pre-commit run --all-files` |
@@ -86,6 +86,24 @@ coverage of `commits.py` and `version.py`. Hook scripts are outside
 the gate's scope; their behaviour is covered by `tests/framework/` (including mutation
 checks recorded in the M4 report).
 
+## Time targets (NFR-07)
+
+Targets from [requirements.md](requirements.md), compared with measurements on 2026-12-24:
+
+| Target | Measured | State |
+|---|---|---|
+| Hooks < 2 s | 0.17 to 0.25 s per call on a Windows laptop, through the registered command; a test enforces the limit | met |
+| Local full gate < 30 s | 122 s for `pytest` alone on the same laptop (1308 tests, before M9) | **not met** |
+| CI < 5 min | 278 s on `main` (run 51479681756), 182 s on the last pull request run before it; 491 s once, when the Windows jobs waited about 405 s for a machine | met, with an exception accepted at H3 of M8 |
+
+Why the local gate is slow: about half of the time goes to the tests of the pull request preflight and the review
+packet (96 tests, about 65 s when run alone). They create real Git repositories and start real processes. That is
+also their value, so M9 removed or weakened no test, threshold or check. For a quick answer while you work, run a part, for example
+`uv run --locked pytest tests/test_smoke.py --no-cov`; the full gate stays required before a commit.
+
+Options for M10, not decided: raise the target, run the tests in parallel (needs a new development dependency), or
+split them into two commands. NFR-07 stays as it is until then.
+
 ## Reproducibility limits
 
 - `uv.lock` pins every Python package used in development and CI.
@@ -106,8 +124,9 @@ repository administrator should protect `main`:
    `Lint, format and hygiene`, `Secret scan (full history)`,
    `Test (ubuntu-latest, Python 3.12)`, `Test (ubuntu-latest, Python 3.13)`,
    `Test (windows-latest, Python 3.12)`, `Test (windows-latest, Python 3.13)`,
-   `Docker image (build and test)` (add it after the M8 merge).
-3. Block force pushes and deletions.
+   `Docker image (build and test)`.
+3. Block force pushes and deletions, and do not let administrators bypass these rules. Otherwise the owner can still
+   push to `main` by accident.
 4. With a single maintainer, do not require an approving review count that
    the maintainer cannot satisfy (GitHub does not allow approving your own pull
    request). Human review remains required by project policy.
