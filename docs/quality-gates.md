@@ -88,21 +88,27 @@ checks recorded in the M4 report).
 
 ## Time targets (NFR-07)
 
-Targets from [requirements.md](requirements.md), compared with measurements on 2026-12-24:
+Targets from [requirements.md](requirements.md), compared with measurements on 2026-12-24 (hooks, CI) and 2026-12-25 (local gate):
 
 | Target | Measured | State |
 |---|---|---|
 | Hooks < 2 s | 0.17 to 0.25 s per call on a Windows laptop, through the registered command; a test enforces the limit | met |
-| Local full gate < 30 s | 122 s for `pytest` alone on the same laptop (1308 tests, before M9) | **not met** |
+| Local full gate < 5 min | 201 s (median of five runs, 199 to 206 s) on the same laptop | met |
 | CI < 5 min | 278 s on `main` (run 51479681756), 182 s on the last pull request run before it; 491 s once, when the Windows jobs waited about 405 s for a machine | met, with an exception accepted at H3 of M8 |
 
-Why the local gate is slow: about half of the time goes to the tests of the pull request preflight and the review
-packet (96 tests, about 65 s when run alone). They create real Git repositories and start real processes. That is
-also their value, so M9 removed or weakened no test, threshold or check. For a quick answer while you work, run a part, for example
-`uv run --locked pytest tests/test_smoke.py --no-cov`; the full gate stays required before a commit.
+**Local full gate** means every command in the table "Commands" of [AGENTS.md](../AGENTS.md), one after another, with the tests on both Python
+versions. It does not include the container tests, which run in CI. The target applies to one gate on an otherwise idle computer, after the
+first downloads.
 
-Options for M10, not decided: raise the target, run the tests in parallel (needs a new development dependency), or
-split them into two commands. NFR-07 stays as it is until then.
+The target was 30 s until M10 and was never met with the present tests. It was changed to a realistic value; the gate did not become
+faster, and no test, threshold or check was removed. The measurements and reasons are in [ADR-0017](adr/0017-local-gate-time-target.md).
+
+About 95% of the time goes to the two test runs. The slowest tests create real Git repositories and start real processes, which is also their
+value. For a quick answer while you work, run a part, for example
+`uv run --locked pytest tests/test_smoke.py --no-cov`; the full gate stays required before a commit. Run only one gate at a time: some
+tests have a time limit and can fail on a busy computer.
+
+Faster tests, for example in parallel, are deferred to a future version.
 
 ## Reproducibility limits
 

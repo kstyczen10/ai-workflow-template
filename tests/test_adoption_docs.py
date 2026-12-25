@@ -353,7 +353,7 @@ def nfr_07_targets() -> list[str]:
 def test_time_targets_of_nfr_07_are_compared_with_measurements() -> None:
     targets = nfr_07_targets()
     table = section(read("docs/quality-gates.md"), "Time targets (NFR-07)")
-    assert targets == ["Hooks < 2 s", "local full gate < 30 s", "CI < 5 min"]
+    assert targets == ["Hooks < 2 s", "local full gate < 5 min", "CI < 5 min"]
     assert re.search(r"measurements on \d{4}-\d\d-\d\d", table)
     assert time_target_problems(targets, table) == []
 
@@ -361,9 +361,10 @@ def test_time_targets_of_nfr_07_are_compared_with_measurements() -> None:
 @pytest.mark.parametrize(
     ("old", "new"),
     [
-        ("| **not met** |", "| met |"),
-        ("| 122 s ", "| 12 s "),
-        ("| 122 s for", "| slow for"),
+        ("| met |", "| **not met** |"),
+        ("| 201 s ", "| 301 s "),
+        ("| 201 s (median of five runs, 199 to 206 s)", "| slow"),
+        ("199 to 206 s", "199 to 306 s"),
         ("| CI < 5 min |", "| CI |"),
         ("| met, with an exception accepted at H3 of M8 |", "| met |"),
     ],

@@ -60,7 +60,7 @@ test is not part of v1.0.0.
 | NFR-04 | Token efficiency | `CLAUDE.md` + `AGENTS.md` <= 200 lines combined |
 | NFR-05 | Security | Zero secrets in the repository (secret scanning in pre-commit and CI) |
 | NFR-06 | Maintainability | Every hook has tests; every key decision has an ADR |
-| NFR-07 | Fast feedback | Hooks < 2 s, local full gate < 30 s, CI < 5 min |
+| NFR-07 | Fast feedback ([ADR-0017](adr/0017-local-gate-time-target.md)) | Hooks < 2 s, local full gate < 5 min, CI < 5 min |
 
 ## Out of scope for v1.0.0
 
