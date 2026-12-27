@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -145,6 +146,40 @@ def test_build_requires_hashes() -> None:
     lines = logical_lines(read("docker/build-constraints.txt"))
     assert [line for line in lines if not CONSTRAINT.fullmatch(line)] == []
     assert {line.split("==")[0] for line in lines} == BUILD_TOOLS and len(lines) == len(BUILD_TOOLS)
+
+
+def docker_pins(text: str) -> dict[str, set[str]]:
+    """Version pin and hashes of every line in the constraints file."""
+    lines = [line.split() for line in logical_lines(text)]
+    return {pin: {value.removeprefix("--hash=") for value in hashes} for pin, *hashes in lines}
+
+
+def uv_pins(text: str) -> dict[str, set[str]]:
+    entries = tomllib.loads(text)["tool"]["uv"]["build-constraint-dependencies"]
+    return {entry["requirement"]: set(entry["hashes"]) for entry in entries}
+
+
+def pin_differences(docker: str, pyproject: str) -> set[str]:
+    """Pins that differ; the image is no editable installation and needs no `editables`."""
+    ours, uvs = docker_pins(docker), uv_pins(pyproject)
+    uvs = {pin: hashes for pin, hashes in uvs.items() if not pin.startswith("editables==")}
+    return {pin for pin in ours.keys() | uvs.keys() if ours.get(pin) != uvs.get(pin)}
+
+
+def test_docker_and_uv_use_the_same_build_tools() -> None:
+    """ADR-0018: same versions and same hashes in both places; every difference is found."""
+    docker, pyproject = read("docker/build-constraints.txt"), read("pyproject.toml")
+    assert pin_differences(docker, pyproject) == set()
+    assert len(docker_pins(docker)) == len(BUILD_TOOLS)
+    pin = next(pin for pin in docker_pins(docker) if pin.startswith("hatchling=="))
+    first = sorted(docker_pins(docker)[pin])[0]
+    other = "sha256:" + "0" * 64
+    assert pin_differences(docker.replace(first, other), pyproject) == {pin}
+    assert pin_differences(docker, pyproject.replace(first, other)) == {pin}
+    assert pin_differences(docker.replace(pin, "hatchling==0.0.1"), pyproject) == {
+        pin,
+        "hatchling==0.0.1",
+    }
 
 
 # --- build context (AC-4) -----------------------------------------------------------------

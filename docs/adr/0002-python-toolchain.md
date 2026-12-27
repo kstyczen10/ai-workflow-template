@@ -24,6 +24,7 @@ with no paid dependencies and a minimal number of tools.
   `fail_under`. Coverage serves meaningful tests and is not a goal in itself.
 - **Hatchling** (>= 1.27, required for the SPDX `license = "MIT"` field) is
   the build backend.
+  *Note (M10): for uv, its version and hashes are pinned since [ADR-0018](0018-pinned-build-tools.md).*
 - **src layout**: the package lives in `src/releasenote/`.
 
 ## Alternatives considered

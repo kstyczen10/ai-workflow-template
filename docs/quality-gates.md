@@ -114,12 +114,42 @@ Faster tests, for example in parallel, are deferred to a future version.
 ## Reproducibility limits
 
 - `uv.lock` pins every Python package used in development and CI.
-- The build backend (`hatchling>=1.33.0`, raised by Dependabot in PR #3) has only a lower bound; builds use the
-  newest matching Hatchling at build time. This is accepted until releases are
-  published; it can be tightened with an upper bound or uv's build constraints.
-  The Docker build already uses exact versions with hashes (`docker/build-constraints.txt`).
-- The uv version in CI is pinned in the workflow; locally, any uv able to read
-  `uv.lock` works.
+- For uv, the seven packages that build the project today are pinned with hashes in `pyproject.toml`, see [Build tools](#build-tools). Until M10
+  they were not: each build outside Docker took the newest Hatchling, which was accepted "until releases are published".
+- The uv version in CI is pinned in the workflow. Locally, uv 0.12.16 or later is needed, because older versions cannot read these pins.
+
+## Build tools
+
+`uv sync` and `uv run` build this project, so they download and run a build backend. Its version is not in the package list of `uv.lock`. The setting
+`build-constraint-dependencies` in `pyproject.toml` pins the seven build dependencies known today to exact versions and hashes; `uv.lock` holds a copy, and
+`uv lock --check` compares both. If the project has a Docker image, its build uses the same versions and hashes in `docker/build-constraints.txt`, without `editables`,
+which only an editable installation needs. Reasons: [ADR-0018](adr/0018-pinned-build-tools.md).
+
+**Limits:**
+
+- Only uv reads these pins. `pip install .`, `python -m build` and other tools take the newest Hatchling that `[build-system]` allows. So does pip for a source
+  archive of the project.
+- uv checks the hashes when it downloads build dependencies. According to its documentation, `--require-build-hashes` does not check installed packages and wheels
+  built earlier, and does nothing when build isolation is off.
+- The list is not a guarantee for the future. If a later version needs another package, uv downloads it without a pin and without a message. The test compares
+  the pins with a fixed list of names, so only the command in step 5 below finds a new package.
+- `--require-build-hashes` refuses to download a build dependency without a hash. uv calls it experimental, so it is not switched on.
+
+**Dependabot.** Seen: it raised the lower bound in `[build-system]` (PR #3), before the pins existed. Tested by hand: with a lower bound above the pin, `uv sync` fails.
+Expected, but not seen yet: CI fails for such a pull request until somebody updates the pins. Whether Dependabot can update them itself is not known.
+
+**Update by hand.** Use uv 0.14.0, the tested version. The project itself works with uv 0.12.16, but step 5 needs uv 0.13.0 or later.
+
+1. Write `hatchling==X.Y.Z` and `editables`, each on its own line, into a file `in.txt` outside the repository.
+2. Run `uv pip compile --universal --no-annotate --generate-hashes --python-version 3.12 in.txt`.
+3. Copy versions and hashes into `pyproject.toml`, and all except `editables` into `docker/build-constraints.txt`, if you have it. If a package is new or gone, change
+   the lists in `tests/test_build_constraints.py` and `tests/test_docker_files.py` too.
+4. Run `uv lock`.
+5. Check that every build dependency has a hash, with new downloads and your distribution name:
+
+   ```shell
+   uv sync --locked --no-cache --reinstall-package releasenote --require-build-hashes --preview-features build-dependency-hashes
+   ```
 
 ## Manual GitHub settings (not stored in the repository)
 

@@ -27,7 +27,7 @@ into a version number and a changelog.
 
 ## Quick start
 
-You need Git and [uv](https://docs.astral.sh/uv/).
+You need Git and [uv](https://docs.astral.sh/uv/) 0.12.16 or later.
 
 ```shell
 git clone https://github.com/kstyczen10/ai-workflow-template.git

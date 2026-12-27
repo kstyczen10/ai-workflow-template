@@ -113,7 +113,7 @@ new module there; a test fails if it is missing.
 | Python base image | `Dockerfile`, two lines | Dependabot is set up to propose patch versions and new digests |
 | New minor version of Python | `Dockerfile`, also the path `python3.13` | by hand |
 | uv | `Dockerfile` and `UV_VERSION` in `.github/workflows/ci.yml` | by hand, together |
-| Hatchling and its dependencies | `docker/build-constraints.txt` | by hand; the command is in the file |
+| Hatchling and its dependencies | `docker/build-constraints.txt` and `pyproject.toml` | by hand, together: [Build tools](quality-gates.md#build-tools) |
 
 A pinned image gets no fixes until someone merges an update.
 
