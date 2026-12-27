@@ -123,7 +123,7 @@ Faster tests, for example in parallel, are deferred to a future version.
 `uv sync` and `uv run` build this project, so they download and run a build backend. Its version is not in the package list of `uv.lock`. The setting
 `build-constraint-dependencies` in `pyproject.toml` pins the seven build dependencies known today to exact versions and hashes; `uv.lock` holds a copy, and
 `uv lock --check` compares both. If the project has a Docker image, its build uses the same versions and hashes in `docker/build-constraints.txt`, without `editables`,
-which only an editable installation needs. Reasons: [ADR-0018](adr/0018-pinned-build-tools.md).
+which only an editable installation needs. The image build reads only that file, so an error in it stops the build. Reasons: [ADR-0018](adr/0018-pinned-build-tools.md).
 
 **Limits:**
 

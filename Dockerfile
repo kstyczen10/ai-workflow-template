@@ -10,7 +10,8 @@ WORKDIR /src
 COPY pyproject.toml README.md LICENSE ./
 COPY docker/build-constraints.txt docker/
 COPY src/releasenote/ src/releasenote/
-RUN uv build --wheel --build-constraint docker/build-constraints.txt --require-hashes -o /dist
+# --no-config: only the constraints file counts, not the pins for uv in pyproject.toml (ADR-0018).
+RUN uv build --wheel --no-config --build-constraint docker/build-constraints.txt --require-hashes -o /dist
 # The lock file is a leftover of uv and does not belong to the package.
 RUN --network=none uv pip install --no-index --no-deps --target /opt/site /dist/*.whl \
     && rm -f /opt/site/.lock

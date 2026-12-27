@@ -16,6 +16,8 @@ Measured on 2026-12-27 with uv 0.14.0 unless stated otherwise:
 - uv accepts a missing pin silently. `--require-build-hashes` refuses it, but prints a warning that it is experimental. uv 0.12.16 does not know the
   setting; uv added it in 0.13.0.
 - uv 0.12.15 and older cannot read hashes in this setting and stop.
+- `uv build --build-constraint FILE --require-hashes` also reads the pins in `pyproject.toml`. If they are correct, uv accepts a package whose entry in
+  FILE has a wrong hash or is missing. Two container tests in CI found this on the pull request of this decision. `--no-config` prevents it.
 - Dependabot raised the lower bound of Hatchling in PR #3. Its log of 2026-12-27 in another repository made from this template names uv 0.13.7. It has not run
   on a repository with these pins yet.
 
@@ -25,10 +27,12 @@ Measured on 2026-12-27 with uv 0.14.0 unless stated otherwise:
    dependencies and `editables`.
 2. The six packages of the Docker build have the same versions and hashes in both places. A test compares them. A second test, without any
    reference to Docker or the demo, checks the form and the names of the pins, so that a project made from the template keeps it.
-3. `required-version = ">=0.12.16"` states the oldest uv version that works.
-4. `require-build-hashes` is not switched on while it is experimental. It is used by hand after each update of the pins, with
+3. The Docker build uses `--no-config` and so only its own list, `docker/build-constraints.txt`. Two lists are useful only if each one is checked:
+   an error in the Docker list must stop the image build and must not be hidden by the other list. uv still reads `[project]` and `[build-system]`.
+4. `required-version = ">=0.12.16"` states the oldest uv version that works.
+5. `require-build-hashes` is not switched on while it is experimental. It is used by hand after each update of the pins, with
    uv 0.13.0 or later; uv 0.14.0 is tested and recommended.
-5. The lower bound in `[build-system]` stays, because other tools read it. Updates are made by hand ([steps](../quality-gates.md#build-tools)).
+6. The lower bound in `[build-system]` stays, because other tools read it. Updates are made by hand ([steps](../quality-gates.md#build-tools)).
 
 ## Alternatives considered
 
@@ -38,9 +42,13 @@ Measured on 2026-12-27 with uv 0.14.0 unless stated otherwise:
 - **Only the six packages of the Docker build**: `editables` would still be downloaded without a pin in every quick start.
 - **Hatchling's `dev-mode-dirs`**, to avoid `editables`: tried, and Hatchling still asked for it.
 - **Use `pyproject.toml` alone, also for Docker**: one list less, but it changes the Docker build. Possible later.
+- **Let the Docker build read both lists**: a wrong or missing entry in the Docker list would stay unnoticed in the image build.
+- **Change the container tests so that they break both lists**: they would pass, but hide the same weakness.
 
 ## Consequences
 
+- `--no-config` ignores every uv setting, also `required-version`. A setting that the image build needs must be given in the `Dockerfile`. Its uv version is
+  pinned there.
 - With uv, a new version of a pinned build tool arrives only through a reviewed change. This includes security fixes.
 - The list is not a guarantee for the future. If a later Hatchling needs another package, uv downloads it without a pin until the list is updated.
 - uv checks the hashes when it downloads build dependencies. According to its documentation, `--require-build-hashes` does not check installed packages and

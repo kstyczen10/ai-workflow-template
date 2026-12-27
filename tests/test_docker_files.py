@@ -132,7 +132,11 @@ def test_uv_version_equals_the_one_in_ci() -> None:
 
 
 def test_build_requires_hashes() -> None:
-    """AC-2: every build package is pinned with a hash, and uv must check it."""
+    """AC-2: every build package is pinned with a hash, and uv must check it.
+
+    Without `--no-config`, uv also accepts the hashes in `pyproject.toml`, and a wrong or missing
+    entry in the constraints file has no effect (ADR-0018).
+    """
     build = stages(read("Dockerfile"))[1]
     every = [line.split()[0] for line in logical_lines(read("Dockerfile"))]
     assert "ARG" not in every and every.count("ENV") == 1
@@ -141,6 +145,7 @@ def test_build_requires_hashes() -> None:
     commands = [line for line in build if line.startswith("RUN ")]
     assert len(commands) == 2
     assert "uv build --wheel" in commands[0]
+    assert "--no-config" in commands[0].split()
     assert "--build-constraint docker/build-constraints.txt --require-hashes" in commands[0]
     assert commands[1].startswith("RUN --network=none uv pip install --no-index --no-deps ")
     lines = logical_lines(read("docker/build-constraints.txt"))

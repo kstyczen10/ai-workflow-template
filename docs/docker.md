@@ -106,6 +106,10 @@ is 137.
 The build can only use the files that [.dockerignore](../.dockerignore) names one by one. Add a
 new module there; a test fails if it is missing.
 
+For the versions and hashes of the build tools, only `docker/build-constraints.txt` counts. The option `--no-config` in the `Dockerfile` makes uv ignore its settings in `pyproject.toml`, which
+contain the same pins. Without the option, a wrong or missing entry in the Docker list would not stop the build. The package data and the build backend
+in `pyproject.toml` still count. Reasons: [ADR-0018](adr/0018-pinned-build-tools.md).
+
 ## Update the pinned versions
 
 | Input | Where | How |
