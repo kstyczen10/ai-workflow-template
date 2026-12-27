@@ -75,18 +75,34 @@ and not signed, because signing needs Git configuration that agents may not chan
 ## 5. GitHub release
 
 1. The owner switches on "immutable releases" in the repository settings before the first release. The tag and the files of a published
-   release can then not be changed.
+   release can then not be changed. The setting covers only releases that are published after it was switched on.
 2. Create a draft. The notes file holds the changelog section and the known limits:
 
    ```shell
    gh release create v1.2.0 --verify-tag --draft --title "v1.2.0" --notes-file <file>
    ```
 
-3. The owner reads the rendered draft: no unwanted mention, link or image. Then the owner publishes it on GitHub.
+3. The owner reads the rendered draft: no unwanted mention, link or image.
+4. **Directly before publishing**, check the tag on GitHub and the setting. Until then the tag can still be moved or deleted; afterwards a
+   wrong tag is permanent.
+
+   ```shell
+   git ls-remote origin refs/tags/v1.2.0 "refs/tags/v1.2.0^{}"
+   gh api repos/<owner>/<repository>/immutable-releases
+   ```
+
+   - The first command must print two lines. The line that ends with `^{}` must show the full ID of the release commit. It ends with exit
+     code 0 even if the tag does not exist, so read the output.
+   - The second command must print `"enabled":true`. It needs the rights of an administrator. If the setting is off, GitHub documents an
+     error 404; on 2026-12-27 it printed `"enabled":false`.
+
+   If one of them shows something else, do not publish; the owner decides.
+5. The owner publishes the draft on GitHub. The release notes say that the tag is not signed.
 
 ## 6. After publishing
 
 - `git ls-remote origin "refs/tags/v1.2.0^{}"` shows the release commit, also if `main` has advanced.
+- `gh release view v1.2.0 --json isDraft,isImmutable,tagName` shows `isDraft` false and `isImmutable` true.
 - The release is marked as "Latest", and the quick start works in a fresh clone of the tag.
 - Record the release commit, the CI run, the tag and the release in the milestone report, in a pull request of its own.
 
@@ -116,5 +132,7 @@ belong there. If they must not be released, stop; the owner decides.
 
 ## What was tried
 
-The version change, the changelog of the first release and the build of the package were rehearsed in a scratch clone on 2026-12-25. The commands
-of sections 3 to 6 are **NOT VERIFIED** until the first release.
+The version change, the changelog of the first release and the build of the package were rehearsed in a scratch clone on 2026-12-25. On
+2026-12-27 the two commands of section 5, number 4 were run read-only: there was no tag, so the first one printed nothing with exit code 0, and
+the second one printed `"enabled":false`. All other commands of sections 3 to 6, and these two with a real tag, are **NOT VERIFIED** until
+the first release.

@@ -4,7 +4,8 @@ A template for AI-assisted development with Claude Code, in which people approve
 
 [![CI](https://github.com/kstyczen10/ai-workflow-template/actions/workflows/ci.yml/badge.svg)](https://github.com/kstyczen10/ai-workflow-template/actions/workflows/ci.yml)
 
-> **Status:** milestones M0 to M9 of 10. There is no release yet; see the [roadmap](docs/roadmap.md) and the
+> **Status:** version 1.0.0, see the [changelog](CHANGELOG.md). Published versions are on the
+> [releases page](https://github.com/kstyczen10/ai-workflow-template/releases); the current state of the work is in the
 > [latest report](docs/reports/LATEST.md).
 
 ## What this is
@@ -36,7 +37,8 @@ uv run --locked pytest
 ```
 
 The last command also creates the environment from the lockfile. The first run downloads the packages, and Python if needed. The tests
-took about two minutes on a Windows laptop; a few are skipped because they need Linux or Docker. If you want to commit, continue with
+took about two minutes on one Windows laptop and three and a half on another one with 4 GB of memory. A few are skipped because they need Linux, Docker or the
+right to create symbolic links. If you want to commit, continue with
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Use it for your own project
@@ -57,7 +59,10 @@ Other agents can read `AGENTS.md`, but the permission rules, hooks, skills and s
 ## Limits
 
 - Rules and hooks reduce mistakes. **They are not a sandbox**; known gaps are listed in the [security model](docs/security-model.md#known-gaps).
-- Some checks need a person and are still open: [manual scenarios](docs/verification.md).
+- Some checks need a person: 12 of 14 [manual scenarios](docs/verification.md) passed, and 2 are accepted limits. A test
+  of the adoption guide by an independent person is one of these two. Three passes (V-5, V-6, V-10) are against criteria that were
+  amended with the owner's approval, and the criterion of V-7 was clarified after its run. **V-6 and V-10 failed their original criteria.**
+  The criterion of V-5 was changed before its run, so no failure was recorded, but the run did not meet the original one either.
 - Reviews by subagents vary between runs and never replace a human review.
 - The template supports Python 3.12 and 3.13. Using it for another language was not tested.
 

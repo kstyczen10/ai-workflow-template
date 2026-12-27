@@ -22,14 +22,14 @@ In addition to its own acceptance criteria, every milestone must:
 | M0 Foundation | Done (PR #1 merged) |
 | M1 Continuous integration | Done (PR #2 merged; CI on `main` passed) |
 | M2 Agent instructions | Done (PR #4 merged); approval-boundary re-check carried over to M3 |
-| M3 Permissions | Done (PR #5 merged); some live scenarios NOT VERIFIED (see M3 report) |
+| M3 Permissions | Done (PR #5 merged); some live scenarios NOT VERIFIED (see M3 report); checked later in M10 (V-1 to V-4) |
 | M4 Hooks | Done (PR #6 merged; CI on `main` passed) |
 | M5 Spec-Driven workflow and skills | Done (PR #7 merged; CI on `main` passed) |
 | M6 Subagents | Done (PR #8 merged; CI on `main` passed) |
 | M7 Demo application `releasenote` | Done (PR #9 and PR #10 merged; CI on `main` passed) |
 | M8 Docker | Done (PR #11 merged; CI on `main` passed) |
 | M9 Optional MCP and adoption guide | Done (PR #12 merged; CI on `main` passed) |
-| M10 Release v1.0.0 | In progress (plan approved 2026-12-25; PR #13 merged), see the [report](reports/M10-release.md) |
+| M10 Release v1.0.0 | In progress when 1.0.0 was prepared (PR #13, PR #14 and PR #15 merged); the [releases page](https://github.com/kstyczen10/ai-workflow-template/releases) shows what is published, see the [report](reports/M10-release.md) |
 
 ## M0 Foundation
 
@@ -94,6 +94,7 @@ Acceptance criteria:
       reading other files (performed 2026-12-20; result recorded in the M2 report).
 - [ ] Fresh session respects the approval boundary. Failed on 2026-12-20 (unrequested commit
       `ca65483`); rule and procedure clarified; re-check pending, technical control planned in M3.
+      Later: `git commit` asks first in a fresh session (V-4, 2026-12-25). Whether an agent still commits unasked was not tested again.
 
 ## M3 Permissions
 
@@ -116,7 +117,9 @@ Configuration tests prove the file's content; only live checks prove enforcement
 - [x] Live: `git commit` shows a permission prompt and does not run when refused (owner, `git commit --dry-run`).
 - [x] Live: approved commands run without a prompt in `default` mode (owner: `git status --short`, pytest).
 - [ ] Live: `gh pr merge --help` denied, `Remove-Item` denied and `/permissions` lists the rules (NOT VERIFIED).
+      Later: seen on 2026-12-25 with Claude Code 2.1.358 (V-2, V-3), both denials in the PowerShell tool only; the Bash rule was not seen.
 - [ ] Corrected fresh-session context check (carried over from M2; NOT VERIFIED).
+      Later: passed on 2026-12-25 (V-1).
 
 ## M4 Hooks
 
@@ -133,6 +136,7 @@ Acceptance criteria:
 - [x] Fail-closed behaviour verified live: crash, timeout, missing script, missing executable.
 - [x] M3 `permissions` block unchanged (hash test).
 - [ ] Hooks verified live on Linux. (NOT VERIFIED; CI ran the hook tests and the registered invocation on Linux.)
+      Later: seen on 2026-12-26 on Ubuntu in WSL2 only (V-6, against an amended criterion). Linux without WSL2 is still not verified.
 - [x] PR #6 review findings addressed: link-aware path resolution, fail-closed on ambiguity or errors, quoted paths with spaces, network paths rejected before lookup (regression tests; POSIX branches pending Linux CI).
 
 ## M5 Spec-Driven workflow and skills
@@ -145,6 +149,7 @@ Acceptance criteria:
 - [ ] Each skill, invoked manually, produces a file matching its template. (Partially:
   `write-spec` spec/plan/tasks, `write-adr` and `prepare-pr` verified live after the
   PR #7 review; `/skills` listing and plan mode NOT VERIFIED, see the M5 report.)
+  Later: both seen on 2026-12-25 (V-7, clarified criterion). Plan mode was tried with `write-spec` only.
 - [x] PR #7 review findings addressed: metadata-only `prepare-pr` preflight with base and
   branch validation; spec validator rejects empty approved stages and mismatched
   traceability (regression tests; CI run 50747916519 passed).
@@ -205,22 +210,25 @@ Scope: `.mcp.example.json`, `docs/customization.md`, `CONTRIBUTING.md`, final RE
 Acceptance criteria:
 
 - [x] MCP configuration format verified against official documentation (the connection is NOT VERIFIED).
+      Later: one session with the example server on 2026-12-26 (V-12).
 - [x] No MCP server is active by default.
 - [x] Adoption guide covers renaming the package, removing the demo and adjusting permissions.
 - [x] README quick start runs tests on a clean clone in <= 3 commands (local snapshot; the published
-      revision with M9 is checked after the merge, V-13).
+      revision with M9 is checked after the merge, V-13). Later: the owner ran them on `d67b48e`; V-13 itself is an accepted limit.
 
 ## M10 Release v1.0.0
 
 Acceptance criteria:
 
 - [ ] All v1.0.0 criteria below are met.
-- [ ] Every scenario V-1 to V-14 in [verification.md](verification.md) has the result `PASSED` or
+- [x] Every scenario V-1 to V-14 in [verification.md](verification.md) has the result `PASSED` or
       `ACCEPTED LIMIT` (only the human accepts a limit). `NOT RUN` or `FAILED` blocks the release.
+      Result: 12 `PASSED`, three of them against amended criteria; 2 `ACCEPTED LIMIT` (V-11, V-13; owner, 2026-12-27).
 - [x] NFR-07: the human decides about the local time target; decided on 2026-12-25: less than 5 minutes
       ([ADR-0017](adr/0017-local-gate-time-target.md), [measurements](quality-gates.md#time-targets-nfr-07)). No test is removed or weakened for it.
-- [ ] `CHANGELOG.md` generated by `releasenote`, from `git log -z`. The limits that were accepted with
-      Spec 002 ([ADR-0014](adr/0014-changelog-rendering-and-cli-policy.md)) are no failure; V-9 names them. Invalid messages reported on stderr are read and explained.
+- [x] `CHANGELOG.md` generated by `releasenote`, from `git log -z`. The limits that were accepted with
+      Spec 002 ([ADR-0014](adr/0014-changelog-rendering-and-cli-policy.md)) are no failure; V-9 names them. Invalid messages reported on stderr are read and explained
+      ([M10 report](reports/M10-release.md), section 7). The owner reads the section before the merge.
 - [ ] Tag `v1.0.0` created after human approval.
 
 ## v1.0.0 acceptance criteria

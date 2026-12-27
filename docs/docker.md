@@ -5,8 +5,12 @@ It is a Linux container for `linux/amd64`. It is not published; build it from a 
 repository. Decisions: [ADR-0015](adr/0015-container-image-policy.md).
 
 For every pull request, CI builds the image on Ubuntu and runs the two `docker run` examples for
-Linux in a new Git repository, with the output saved to a file. **Commands for Windows were
-not run.** They are marked `NOT VERIFIED` in the first line of their block.
+Linux in a new Git repository, with the output saved to a file.
+
+**CI does not execute the documented Windows Docker commands.** Automated tests check only parts
+of their text, for example the image name and the restrictions. The commands are marked
+`NOT VERIFIED in CI`. The owner ran them by hand once, on 2026-12-26, with the versions named in
+[Input from a file](#input-from-a-file).
 
 ## Build
 
@@ -15,7 +19,7 @@ docker build --platform linux/amd64 --tag releasenote .
 ```
 
 ```powershell
-# NOT VERIFIED on Windows
+# NOT VERIFIED in CI; run by hand on Windows on 2026-12-26
 docker build --platform linux/amd64 --tag releasenote .
 ```
 
@@ -43,9 +47,15 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
 ```
 
 ```powershell
-# NOT VERIFIED on Windows
+# NOT VERIFIED in CI; run by hand on Windows on 2026-12-26
 git log -z --format=%B --output=commits.bin v1.2.3..HEAD
-docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --memory 1g --memory-swap 1g --mount "type=bind,src=$PWD/commits.bin,dst=/work/commits.bin,readonly" releasenote --current v1.2.3 commits.bin
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "git log failed. Docker was not started."
+} elseif (-not (Test-Path -LiteralPath "$PWD\commits.bin" -PathType Leaf)) {
+    Write-Error "commits.bin is missing or is not a file. Docker was not started."
+} else {
+    docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --memory 1g --memory-swap 1g --mount "type=bind,src=$PWD/commits.bin,dst=/work/commits.bin,readonly" releasenote --current v1.2.3 commits.bin
+}
 ```
 
 - Delete `commits.bin` afterwards; do not commit it.
@@ -53,6 +63,12 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
   reports "Permission denied" (exit code 2). Use stdin, or add
   `--user "$(id -u):$(id -g)"`.
 - Use `--mount`, not `-v`: if the file is missing, `-v` creates a directory with its name.
+  On Linux, `--mount` reports an error instead (exit code 125).
+- On Windows, keep both checks. With Docker Desktop 4.103.0 (Docker Engine 29.10.2,
+  Windows 11 Home, WSL2 backend), `--mount` also created a directory for a missing file,
+  and `releasenote` ended with exit code 2. Other versions and setups were not tested.
+- If a check refuses, read its message: `$LASTEXITCODE` does not describe it. A failed
+  `git log` can leave an empty `commits.bin`.
 
 ## Save the output
 
@@ -60,12 +76,24 @@ The output is UTF-8 with `\n` line endings. In a POSIX shell, add `> section.md`
 Windows PowerShell 5.1 changes the encoding when it redirects, so let `cmd` do it:
 
 ```powershell
-# NOT VERIFIED on Windows
-cmd /c 'docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --memory 1g --memory-swap 1g --mount "type=bind,src=%CD%\commits.bin,dst=/work/commits.bin,readonly" releasenote --current v1.2.3 commits.bin > section.md'
+# NOT VERIFIED in CI; run by hand on Windows on 2026-12-26
+git log -z --format=%B --output=commits.bin v1.2.3..HEAD
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "git log failed. Docker was not started."
+} elseif (-not (Test-Path -LiteralPath "$PWD\commits.bin" -PathType Leaf)) {
+    Write-Error "commits.bin is missing or is not a file. Docker was not started."
+} else {
+    cmd /c 'docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --memory 1g --memory-swap 1g --mount "type=bind,src=%CD%\commits.bin,dst=/work/commits.bin,readonly" releasenote --current v1.2.3 commits.bin > section.md'
+}
 ```
 
 The redirection creates the file even if the command fails. Check the exit code before you
 use it. If the reader of a pipe ends early (`| head`), the exit code is not reliable.
+
+If a check in the Windows example refuses, Docker does not start, and a `section.md` from an
+earlier run stays unchanged. Use the file only if no "Docker was not started" message appeared
+and Docker returned exit code 0. The exit code alone is not enough: after a refusal,
+`$LASTEXITCODE` is still the one of `git log`, which can be 0.
 
 Without `--date`, the date is today in UTC. Give it for repeatable output.
 
@@ -77,7 +105,7 @@ Without `--date`, the date is today in UTC. Give it for repeatable output.
 | 2 | `releasenote` | Usage, input, version or output error |
 | 3 | `releasenote` | No release, or `-i` was forgotten |
 | 4 | `releasenote` | `--strict` and at least one invalid message |
-| 125 | Docker | Docker itself failed, for example a wrong option or a missing file for `--mount` |
+| 125 | Docker | Docker itself failed, for example a wrong option or, on Linux, a missing file for `--mount` |
 | 126 | Docker | The program in the container cannot be executed |
 | 127 | Docker | The program in the container was not found |
 | 137 | Docker | The container was killed, for example for lack of memory |
@@ -123,6 +151,9 @@ A pinned image gets no fixes until someone merges an update.
 
 ## Not verified
 
-- Every command marked `NOT VERIFIED`: Docker Desktop on Windows was not used.
+- The Windows commands in CI, and by hand with other versions or setups than the one named in
+  [Input from a file](#input-from-a-file).
 - Other architectures than `linux/amd64`, other container programs, and macOS.
-- How Dependabot handles these tags, until it opens its first pull request.
+- Which version of PowerShell was used by hand on 2026-12-26: it was not recorded.
+- A Dependabot update that changes tag and digest together. Updates of the digest alone were
+  seen, here and in a separate repository, see V-11 in [verification.md](verification.md).

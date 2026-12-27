@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from releasenote import __version__
+
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = "docs/customization.md"
 # The demo's name, the owner and the template's name.
@@ -316,6 +318,110 @@ def test_incomplete_results_are_reported(result: str) -> None:
 )
 def test_complete_results_are_accepted(result: str) -> None:
     assert scenario_problems(with_result(result)) == []
+
+
+# --- release statements (M10) -------------------------------------------------------------
+
+
+def changelog_problems(changelog: str, version: str) -> list[str]:
+    """The newest section has the current version and a real date; no version comes twice."""
+    headings = re.findall(r"^## .*$", changelog, re.M)
+    if not headings:
+        return ["no section"]
+    match = re.fullmatch(rf"## \[(\d+\.\d+\.\d+)\] - ({DATE})", headings[0])
+    if not match:
+        return [f"heading: {headings[0]}"]
+    problems = [] if match[1] == version else [f"version {match[1]} instead of {version}"]
+    try:
+        date.fromisoformat(match[2])
+    except ValueError:
+        problems.append(f"date {match[2]}")
+    if sum(line.startswith(f"## [{match[1]}]") for line in headings) != 1:
+        problems.append(f"more than one section for {match[1]}")
+    return problems
+
+
+def test_changelog_starts_with_the_current_version() -> None:
+    """Whether the date is the real day of publishing is a manual check (docs/releasing.md)."""
+    assert changelog_problems(read("CHANGELOG.md"), __version__) == []
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "## [0.2.0] - 2026-12-27",
+        "## [1.0.0] - 2026-13-27",
+        "## [1.0.0] - 2026-02-31",
+        "## [1.0.0]",
+        "## 1.0.0 - 2026-12-27",
+        "## [Unreleased]\n\n## [1.0.0] - 2026-12-27",
+        "## [1.0.0] - 2026-12-27\n\n## [1.0.0] - 2026-12-26",
+        "No section",
+    ],
+)
+def test_wrong_changelog_headings_are_reported(heading: str) -> None:
+    good = "# Changelog\n\n## [1.0.0] - 2026-12-27\n\n### Added\n\n- a\n"
+    assert changelog_problems(good, "1.0.0") == []
+    assert changelog_problems(good.replace("## [1.0.0] - 2026-12-27", heading), "1.0.0")
+
+
+def results(verification: str) -> list[str]:
+    return re.findall(r"^- Result: (.+)$", verification, re.M)
+
+
+def release_problems(verification: str, version: str) -> list[str]:
+    """The release rule: from 1.0.0 on, every scenario is passed or accepted by the owner."""
+    if int(version.split(".")[0]) < 1:
+        return []
+    allowed = ("PASSED (", "ACCEPTED LIMIT (")
+    return [result for result in results(verification) if not result.startswith(allowed)]
+
+
+def test_release_has_no_open_scenario() -> None:
+    text = read("docs/verification.md")
+    assert len(results(text)) == len(SCENARIOS)
+    assert release_problems(text, __version__) == []
+
+
+@pytest.mark.parametrize("result", ["NOT RUN", "FAILED (2027-01-05, 2.1.353, no prompt was shown)"])
+def test_open_scenarios_block_a_release(result: str) -> None:
+    last = results(read("docs/verification.md"))[-1]
+    text = read("docs/verification.md").replace(last, result)
+    assert release_problems(text, "1.0.0") == [result]
+    assert release_problems(text, "0.9.0") == []
+
+
+def total_problems(readme: str, verification: str) -> list[str]:
+    """The README repeats the totals. Changelog and reports are history and may differ later."""
+    found = results(verification)
+    passed = sum(result.startswith("PASSED (") for result in found)
+    accepted = sum(result.startswith("ACCEPTED LIMIT (") for result in found)
+    stated = re.findall(
+        r"(\d+) of (\d+) \[manual scenarios\].*?(\d+) (?:is an|are) accepted", readme, re.S
+    )
+    expected = (str(passed), str(len(found)), str(accepted))
+    return [] if stated == [expected] else [f"{stated} instead of {expected}"]
+
+
+def totals_example(passed: int, total: int, accepted: int) -> str:
+    """README text with these totals, independent of the real README."""
+    limits = "1 is an accepted limit" if accepted == 1 else f"{accepted} are accepted limits"
+    return f"{passed} of {total} [manual scenarios](v.md) passed, and {limits}."
+
+
+def test_readme_repeats_the_scenario_totals() -> None:
+    """The real documents agree; the controls use examples, so they hold for any later totals."""
+    assert total_problems(read("README.md"), read("docs/verification.md")) == []
+    for passed, accepted in ((12, 2), (13, 1), (14, 0)):
+        lines = ["- Result: PASSED (a)"] * passed + ["- Result: ACCEPTED LIMIT (b)"] * accepted
+        verification = "\n".join(lines)
+        right = totals_example(passed, 14, accepted)
+        assert total_problems(right, verification) == []
+        assert total_problems(right, verification.replace("PASSED (a)", "NOT RUN", 1))
+        assert total_problems(totals_example(passed + 1, 14, accepted), verification)
+        assert total_problems(totals_example(passed, 15, accepted), verification)
+        assert total_problems(totals_example(passed, 14, accepted + 1), verification)
+        assert total_problems("No totals.", verification)
 
 
 # --- time targets (AC-14) -----------------------------------------------------------------

@@ -71,6 +71,8 @@ Facts that shaped the decisions (checked on 2026-12-22 and 2026-12-23):
 - Every pull request tests the same image that a user can build.
 - Problems of the Dockerfile appear only after a push.
 - Local Windows commands stay NOT VERIFIED, and the documentation says so.
+  *Note (M10, 2026-12-26): still true for CI, which does not execute them. The owner ran them by
+  hand once (V-10 in [verification.md](../verification.md)).*
 - A security fix of the base image arrives only when a Dependabot pull request is merged.
 - Raising uv, Hatchling or the minor Python version is a manual change in several files.
 - The owner must add the new job to the required checks after the merge.

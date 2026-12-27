@@ -20,18 +20,32 @@ Two paths share these steps:
 
 ## 1. Create your repository
 
+**First decide whether the repository is public or private:** step 8 says which settings depend on this.
+
 1. Use GitHub's **Use this template** button if the repository offers it, clone your new repository and enter its folder.
    Otherwise clone the template, enter its folder, point `origin` to your own empty repository
    (`git remote set-url origin <your URL>`), and push the unchanged `main` once (`git push -u origin main`).
 2. Write down the commit of the template that you start from: `git rev-parse HEAD` in a clone of the template, or the latest commit on the
    template's page if you used the button, because your repository then has its own history. Step 4 may need it.
    Create a branch: `git switch -c chore/adopt-template`.
-3. Install the Git hook: `uv run --locked pre-commit install`. It refuses commits to `main` and scans staged changes for secrets.
-4. Run the tests before you change anything: `uv run --locked pytest`.
+3. Git needs a name and an email address before the first commit; on a new computer both are missing. Set them yourself, for this
+   repository only, because the permission rules deny `git config` to agents:
+
+   ```shell
+   git config user.name "<your name>"
+   git config user.email "<your address>"
+   ```
+
+   Both become part of the history that everybody can read. To keep your address private, use the noreply address that GitHub shows in
+   your account settings under *Emails*.
+4. Install the Git hook: `uv run --locked pre-commit install`. It refuses commits to `main` and scans staged changes for secrets.
+5. Run the tests before you change anything: `uv run --locked pytest`.
 
 Branch protection, security settings and secrets are **not** copied. Step 8 sets them up.
 
-**Check:** the tests pass. If they do not, solve that first; it is not caused by your changes.
+**Check:** the tests pass. If they do not, solve that first; it is not caused by your changes. Skipped tests are no failure. On Windows,
+an account that may not create symbolic links (`WinError 1314`) skips the tests that need them: 18 skipped tests instead of 7 in our
+test on Windows 10. The Windows jobs in CI run them, so you do not need administrator rights for this.
 
 ## 2. Rename the package
 
@@ -121,7 +135,8 @@ must pass before you merge.
    - Delete the specs and reports together:
      `git rm -r -q specs/0* docs/reports/M*`. Set `REVIEWS_DIRS` and `REVIEWED_CODE` in
      `tests/framework/test_agents.py` to `{}`, because that test checks the stored reviews. Correct the links to
-     the deleted files as described below; if you keep Docker, `docs/docker.md` links to a report.
+     the deleted files as described below; `docs/verification.md` links to a report until number 6 is done, and so does
+     `docs/docker.md` if you keep Docker.
    - Keep the ADRs in both cases. They explain why the framework works as it does, and other files link to them.
      Do not renumber them; your first ADR gets the next number.
 
@@ -131,7 +146,10 @@ must pass before you merge.
    - or plain text, for example "`docs/docker.md` (removed in this project)".
 5. Rewrite `docs/reports/LATEST.md` with your own first status. Agents read it at the start of every session.
 6. `docs/verification.md`: remove the scenarios that no longer apply: V-9 if you replaced the demo, V-10 and V-11 if you dropped
-   Docker, and V-13, which tests this guide.
+   Docker, and V-13, which tests this guide. **Set the result of every remaining scenario to `NOT RUN` and delete its `History` and
+   `Follow-up` lines.** The recorded results belong to the template; nobody has checked your project yet. In the introduction, delete the
+   sentence about checks that were already observed in M3, and in the steps of V-11 the one about the first run. If you keep Docker, also remove "run by hand on Windows" with its date and
+   versions from `docs/docker.md`. Keep the text of the criteria.
 7. `CHANGELOG.md`: delete everything below the title; it is the history of the template. Your first release adds the first section.
 8. `docs/releasing.md`: replace the names, and remove the paragraph about the template's first release and the section *What was tried*. If you
    removed the demo, `releasenote` is gone too: describe how you write the changelog instead, and remove the link to `docs/releasenote.md`.
@@ -195,7 +213,8 @@ off to finish a task.
 lift a `deny`, but they can allow more than the team reviewed. `disableAllHooks` there would also switch off the guards.
 
 **What the layers cannot do:** shell rules match command text; hooks see shell commands and file tools; neither sees what a started
-program does. MCP tools are covered by neither; they need their own `mcp__` rules ([mcp.md](mcp.md)). For untrusted code, use a container or a virtual machine.
+program does. MCP tools are covered by neither; they need their own `mcp__` rules ([mcp.md](mcp.md)). For untrusted code, use a container or a virtual machine. No rule or hook
+checks `docker` commands, and in `auto` mode one may run without a prompt: see known gap 17 in [security-model.md](security-model.md#known-gaps).
 
 **Test a rule without harm.** Use a scratch copy without a remote and with dummy data. Ask for a harmless form of the command, for
 example `gh pr merge --help` for a denied merge. Confirm the message, then check that nothing changed.
@@ -221,13 +240,26 @@ git rm -q docs/customization.md
 Stage everything with `git add -A`, so that the gate and the secret scan see all files.
 
 **Check:** the full gate passes, now with every test. pre-commit corrects blank lines and line endings by itself and then reports a failure
-once; stage the corrections and run it again.
+once; stage the corrections and run it again. This is normal on Windows, where some editors and PowerShell commands write CRLF line endings:
+Git stores LF because of `.gitattributes`, but the file in your folder keeps CRLF until the hook corrects it.
 
 Only then commit the whole adoption. Run `uv sync --locked` first: the tests on Python 3.13 leave `.venv` on that version, and on Windows
 the commit hook then fails, because it cannot replace the environment it runs from. Then, for example,
 `git commit -m "chore: adapt the template"`. An agent asks for your approval first.
 
 ## 8. Configure GitHub
+
+**In a private repository, some of these settings may be missing.** This was read in GitHub's documentation on 2026-12-26 and not tried in a
+private repository:
+
+| Setting | What GitHub documents | Not confirmed |
+|---|---|---|
+| Private vulnerability reporting | Described for [public repositories](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository) only | - |
+| Protected branches | For personal accounts, the [plans page](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) lists them in private repositories as part of GitHub Pro, not of GitHub Free | Whether a ruleset can replace them on GitHub Free; organization accounts: check your plan |
+| Dependabot version updates | The pages that we read name no limit for private repositories | That there is none |
+
+Without private vulnerability reporting, skip number 3 and name another private contact in `SECURITY.md`. If you cannot protect `main`, the check of this
+step is **not** met: use a public repository or a plan that has the setting, or write down that nothing on GitHub stops a direct push to `main`.
 
 1. Push your branch, open the pull request and wait for the checks. GitHub offers a check for selection only after it has run once.
 2. Protect `main` as described in [quality-gates.md](quality-gates.md): pull request required, the listed checks required (without the Docker
