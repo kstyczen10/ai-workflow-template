@@ -5,7 +5,8 @@ works without it, and no MCP server is active.** `.mcp.example.json` is only an 
 Code's documentation names `.mcp.json` as the project file, and this repository does not have one.
 Decision: [ADR-0016](adr/0016-optional-mcp-policy.md).
 
-The connection to the example server was never tested (NOT VERIFIED). The format was checked
+The connection to the example server was tried on 2026-12-26 with Claude Code 2.1.358: one search and one fetch call, each after a prompt
+([verification.md](verification.md), V-12). The format was checked
 against the official documentation on 2026-12-24 (see [Sources](#sources)).
 
 Read the next three sections before you start any server.
@@ -47,7 +48,7 @@ days by default.
 |---|---|---|
 | Operator of a remote server | Sees your queries; can change tools and answers at any time | Choose an operator that you trust; read its terms and privacy statement |
 | Local server (`command`) | Runs as a program with your user rights, outside rules and hooks | Read the code; pin an exact version; do not use a package runner with "latest" |
-| Text that a server returns | Can contain instructions for the model (prompt injection) | Treat it as data; check every action that follows from it |
+| Text that a server returns | Can contain instructions for the model (prompt injection). In V-12 the example server asked the model to send a session ID with every later call; Claude did not | Treat it as data; check every action that follows from it |
 | Tools that write | Can bypass the rules for `git` and `gh` | Prefer read-only servers and narrow tokens; deny writing tools |
 | Forms and links from a server | A server can ask for input or ask you to open a page | Never enter credentials there |
 | Sessions without a person (`claude -p`, SDK, cloud) | Load servers from `.mcp.json` **without asking** | `--strict-mcp-config`, or `disabledMcpjsonServers` in the settings |

@@ -22,7 +22,11 @@ response time.
 
 ## Supported versions
 
-Only the latest commit on `main` is supported. There are no releases yet.
+Only the latest release and the latest commit on `main` are supported, on a best-effort basis. A fix comes to `main` first and is part of
+the next version; older versions do not get it. An update of the container's base image is handled in the same way.
+
+Projects made from this template are not updated automatically: watch the releases of this repository and take over the fixes that you
+need.
 
 ## Scope
 
@@ -31,10 +35,13 @@ In scope:
 - agent configuration (`.claude/`, `AGENTS.md`, `CLAUDE.md`) that could let an agent
   read secrets, change history, merge, or reach the network without approval;
 - CI workflows, pre-commit configuration and dependency pinning;
-- the demo application `releasenote`.
+- the demo application `releasenote`;
+- the `Dockerfile`, `.dockerignore`, `docker/build-constraints.txt` and the container image that is built from them. The image is not
+  published.
 
-Out of scope: behaviour of Claude Code, GitHub, uv or other third-party tools
-themselves; report those to their maintainers.
+Out of scope: behaviour of Claude Code, GitHub, uv, Docker or other third-party tools
+themselves, and the contents of the official Python base image (Debian, Python, pip); report those
+to their maintainers. An outdated or wrong pin of that image in this repository is in scope.
 
 ## How this repository handles security
 

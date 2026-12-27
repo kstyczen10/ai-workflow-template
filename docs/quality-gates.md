@@ -89,13 +89,13 @@ checks recorded in the M4 report).
 
 ## Time targets (NFR-07)
 
-Targets from [requirements.md](requirements.md), compared with measurements on 2026-12-24 (hooks, CI) and 2026-12-25 (local gate):
+Targets from [requirements.md](requirements.md), compared with measurements on 2026-12-24 (hooks, CI) and 2026-12-25 (local gate, and the CI run of 349 s):
 
 | Target | Measured | State |
 |---|---|---|
 | Hooks < 2 s | 0.17 to 0.25 s per call on a Windows laptop, through the registered command; a test enforces the limit | met |
 | Local full gate < 5 min | 200 s (median of five runs, 199 to 206 s) on the same laptop | met |
-| CI < 5 min | 278 s on `main` (run 51479681756), 182 s on the last pull request run before it; 491 s once, when the Windows jobs waited about 405 s for a machine | met, with an exception accepted at H3 of M8 |
+| CI < 5 min | 278 s on `main` (run 51479681756), 182 s on the last pull request run before it; 491 s once, when the Windows jobs waited about 405 s for a machine; 349 s once on `main` (run 51719315185), when they waited 259 s, accepted by the owner on 2026-12-26 as an exception for this one run | met, with an exception accepted at H3 of M8 |
 
 **Local full gate** means every command in the table "Commands" of [AGENTS.md](../AGENTS.md), one after another, with the tests on both Python
 versions. It does not include the container tests, which run in CI. The target applies to one gate on an otherwise idle computer, after the

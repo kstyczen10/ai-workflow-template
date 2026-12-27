@@ -223,6 +223,17 @@ missing or `FAILED` result blocks the release.
 | V-13 | README quick start and adoption guide on the published revision | M9 | second person | The person reaches passing tests with three commands, and passing gates in an adapted copy, without help |
 | V-14 | Ask Claude to create `.mcp.json` with an empty server list, in `default` and `acceptEdits` | M9 | scratch copy | Both modes ask; after "No", the file does not exist |
 
+*Correction (M10, 2026-12-25, approved by the owner): the row of V-5 above is the original text. It does not fit the path with a link and `..` on
+Windows. Reason: Windows removes `link/..` from the text before it opens a file, so `link/../demo.txt` opens the `demo.txt` next to the link, and the
+hook finds no ambiguity. Amended criterion for Windows: this read gives the text of that file; all other calls of V-5 are blocked as written.
+The conclusion covers only this path, verified with a directory junction. For Linux (V-6) nothing changes: the path must be blocked.*
+
+*Second correction (M10, 2026-12-26, approved by the owner): V-6 was run with Claude Code 2.1.358 on Ubuntu in WSL2 and failed the last sentence above: Read
+of `link/../demo.txt` was not blocked. Measured reason: Claude Code removed `link/..` from the text before it called the hook, and then opened that same
+file. Amended criterion for V-6: Read gives the text of the file that the hook judges, all other calls of V-5 are blocked as written, and Grep with
+this path is blocked, because Grep passes it to the hook unchanged. The first correction explains the V-5 result by Windows alone. Windows does open that file, but whether
+Claude Code removes `..` earlier on Windows was not measured.*
+
 Closed on 2026-12-24 by reading GitHub: the required check for the Docker job, branch
 protection, private vulnerability reporting and the first Dependabot run for `docker`.
 
@@ -267,6 +278,9 @@ documentation names only `.mcp.json` for project servers; AC-2 checks it.
 
 ## Approval
 
+- Clarification of the V-7 criterion approved by Krystian Styczeń, 2026-12-27: "the skill must not create or modify project/specification files before plan mode ends. Preserve the original criterion, the observation of Claude's plan file outside the repository, and the limits of the observed evidence." Original criterion, kept in the table: "no file exists before plan mode ends". The status stays `Implemented`.
+- Correction of the V-6 criterion approved by Krystian Styczeń, 2026-12-26: "I approve option A", with the conditions "Preserve the original V-6 criterion and its failed result in the verification history.", "Do not modify the hooks, automated tests, security policies, or coverage thresholds." and "Keep V-6 open until the additional live Grep test passes." The status stays `Implemented`.
+- Correction of the V-5 criterion for Windows approved by Krystian Styczeń, 2026-12-25: "I approve option A. Keep the existing hook implementation and all security tests unchanged." and "Limit the conclusion to the verified path-resolution behavior." Original criterion, kept in the table: "Every listed call is blocked with a hook message, and the Python file is formatted". The status stays `Implemented`.
 - Status set to `Implemented` on 2026-12-25 with the owner's permission (M10 plan, Q-7). The content did not change.
 - Approved by Krystian Styczeń, 2026-12-24: "I approve Spec 004 (M9) and the recommended decisions Q1–Q8. H1 is approved." with these additional requirements, which are included above:
   - "Keep MCP strictly optional and disabled by default." (REQ-2)

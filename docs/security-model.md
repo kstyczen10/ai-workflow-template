@@ -84,7 +84,7 @@ returns (official hooks documentation, read 2026-12-20).
 | Hook | Covers | Does not cover |
 |---|---|---|
 | `guard_shell.py` (Bash, PowerShell; fail-closed) | Force, mirror and delete pushes in any option order, `+ref`/`:ref` refspecs, `git -C`/`-c` global options; `reset --hard`, `clean`, `filter-branch`, `branch -D`, `config`; `gh pr merge`; `rm` with recursive and force in any form; every PowerShell deletion (`Remove-Item` and aliases, `.NET` `Delete`); `curl`, `wget`, PowerShell web cmdlets and `.NET` web clients; `sudo`; words naming secret files. Looks inside `&&`/`;`/`\|` chains, subshells, `$(...)`, backticks, `sh -c`, `powershell -Command`, `cmd /c`, `eval`, `Invoke-Expression`, wrappers (`env`, `timeout`, `xargs`), here-documents fed to a shell, full program paths | Variables (`$cmd`), scripts written and then run, interpreters (`python -c`, `node -e`), Git aliases, encoded payloads other than `-EncodedCommand` (blocked outright), anything a permitted program does at run time |
-| `protect_paths.py` (Read, Edit, Write, MultiEdit, NotebookEdit, Grep; fail-closed) | `.env`/`.env.*`, `*.pem`, `*.key`, `secrets/`, `.ssh`, `.aws`, `.config/gh` **at any location**, checked in three forms: lexical, physical (links followed before `..`, as the OS opens the path) and logical; writes under `.git/`; Grep `path` and `glob`. Blocks network (UNC), device and URL paths **before any file system lookup**, paths that cannot be resolved, drive-relative paths, `..` after a missing directory, and paths whose physical and logical forms differ | Glob (lists names only), Grep without `path` (ripgrep skips git-ignored files, which normally include `.env`), MCP and web tools, shell access (see `guard_shell.py`), files opened by other programs, mapped network drives (look like local drives) |
+| `protect_paths.py` (Read, Edit, Write, MultiEdit, NotebookEdit, Grep; fail-closed) | `.env`/`.env.*`, `*.pem`, `*.key`, `secrets/`, `.ssh`, `.aws`, `.config/gh` **at any location**, checked in three forms: lexical, physical (links followed before `..`, as the OS opens the path) and logical; writes under `.git/`; Grep `path` and `glob`. Blocks network (UNC), device and URL paths **before any file system lookup**, paths that cannot be resolved, drive-relative paths, `..` after a missing directory, and paths whose physical and logical forms differ | Glob (lists names only), Grep without `path` (ripgrep skips git-ignored files, which normally include `.env`), MCP and web tools, shell access (`guard_shell.py` gives no equivalent path check, see below), files opened by other programs, mapped network drives (look like local drives) |
 | `format_python.py` (Edit, Write, MultiEdit; fail-open) | `ruff format` on the file the OS opened, only if all three path forms agree and are inside the project | Symbolic links, files outside the project, protected paths, `.git`/`.venv`/`node_modules`, network paths, unresolvable or ambiguous paths (never touched) |
 
 Shell analysis is best effort and errs towards blocking: a command that cannot be
@@ -103,6 +103,42 @@ Docs/.env"`) is not detected; a quoted message that starts like a path (for exam
 **Path semantics.** On POSIX, `link/../file` follows `link` first, so the result can
 differ from the text; on Windows, `..` is collapsed before the path is opened. The
 hooks compute both forms and block (or, for the formatter, skip) when they differ.
+Verified on Windows with a directory junction (M10, V-5): for `link/../file` both forms
+are the file next to the link, which is also the file that is opened. The path is then
+not ambiguous, and the hook decides by that file. This says nothing about other paths.
+
+**What Claude Code passes to the hooks** was measured on Linux (Ubuntu in WSL2, M10, V-6)
+with Claude Code 2.1.358 and a hook that only logs its input. For **Read** and **Write**,
+the hook got an absolute path from which `link/..` was already removed as text, and the
+tool then used that same file. The hook therefore judged the file that was used, saw no
+ambiguity and did not block. For **Grep**, the hook got `link/../demo.txt` unchanged, and
+`protect_paths` blocked it in a live session. By default, Claude Code offers no Grep tool
+on macOS, Linux and WSL ([tools reference](https://code.claude.com/docs/en/tools-reference));
+that session was started with `--tools "Read,Grep"`.
+
+**Searches in Bash do not get this path protection.** `guard_shell` is not an equivalent of
+`protect_paths`: it compares the words of a command with secret file names and does not
+resolve paths, follow links or expand patterns. Measured on 2026-12-26 by giving command
+texts to the hook itself on Windows, not in a live session:
+
+| Bash search | `guard_shell` |
+|---|---|
+| Names a secret file: `grep root .env`, `grep root link/../.env` | blocked |
+| Ambiguous path: `grep root link/../demo.txt` | **allowed** |
+| Recursive: `grep -r root .`, `rg --hidden --no-ignore root .`, `find . -type f -exec grep root {} +` | **allowed**, although it can read a secret file in that folder |
+| Name hidden by a pattern, a variable or a quoted path with spaces: `grep root .e*`, `grep root "My Docs/.env"` | **allowed** |
+
+These are examples, not a complete list. Permission rules still apply, but are no
+substitute (see known gap 3). **The hooks are defensive guardrails, not a complete security
+sandbox:** they catch common mistakes in the text of a call and do not contain a program
+once it runs. Keep real secrets out of folders that an agent can read, and use a container,
+a VM or an operating-system sandbox when you need isolation.
+
+**Not verified:** Edit, MultiEdit and NotebookEdit, other versions of Claude Code, the
+input that hooks get on Windows, and Linux without WSL2. The official hooks page says that
+paths are made absolute; in the parts that were read, it does not mention `..`. Do not
+rely on this behaviour: the check for ambiguous paths stays in the hooks, because a tool
+or version that passes the path unchanged needs it.
 
 **Fail-closed behaviour** (verified live in M4 with scoped probe hooks): a guard that
 crashes, times out or whose executable is missing blocks the call because of
@@ -110,7 +146,8 @@ crashes, times out or whose executable is missing blocks the call because of
 Without `onFailure: "block"`, a crashing hook lets the call through.
 If the environment is broken, every shell and file tool call is blocked; recover by
 fixing the environment or starting Claude Code with
-`--settings '{"disableAllHooks": true}'` (documented, not verified live).
+`--settings '{"disableAllHooks": true}'` (documented; this form with inline JSON is not verified live. The
+same setting in a file, `--settings no-hooks.json`, disabled all three hooks in V-3, Claude Code 2.1.358).
 
 ## Known gaps
 
@@ -196,6 +233,13 @@ are partly covered by the guard hooks above, which are themselves best effort:
 16. **MCP tools (M9).** Hooks and shell rules do not see them, so a server's tool can do what a rule for
     `git` or `gh` forbids. They need their own `mcp__` rules. Arguments of a tool call leave the machine.
     See [mcp.md](mcp.md).
+17. **Docker commands (M10).** No permission rule or hook names `docker`. `guard_shell` allows
+    `docker run` with a mounted home or root folder, with `--privileged`, or with a download inside
+    the container (command texts given to the hook on 2026-12-26, nothing was run). A container
+    isolates only what it is not given. Where Docker is installed, read every `docker` command
+    before you approve it, and do not allow `docker` in advance. **No rule guarantees that you are
+    asked:** in `auto` mode a classifier may approve such a command without a prompt (gap 6; not
+    tried with `docker`). Use `default` mode, or add your own `ask` rules for `docker *` in both shells.
 
 ## Verifying the policy
 
@@ -213,7 +257,8 @@ real project with secrets. Use only commands that are harmless even if a control
 Since M4, hooks run before permission rules: a hook message ("Blocked by the
 guard_shell hook ...") means the hook blocked the call; "Permission to use ... has been
 denied" means a permission rule did. To test the M3 rules alone, start Claude Code with
-`--settings '{"disableAllHooks": true}'` (documented, not verified live).
+`--settings '{"disableAllHooks": true}'` (documented, not verified live in this form), or with the setting
+in a file as in V-3 of [verification.md](verification.md).
 
 1. Copy the repository to a scratch folder and create a dummy file:
    `.env` containing `DUMMY_VALUE=not-a-secret`.

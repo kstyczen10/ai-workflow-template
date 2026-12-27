@@ -319,14 +319,56 @@ def test_documentation_matches_the_tests() -> None:
 
 
 def test_windows_commands_are_marked() -> None:
-    """AC-11: every Windows block says in its first line that it was not run."""
+    """AC-11: every Windows block says in its first line that CI does not run it."""
     text = read("docs/docker.md")
     blocks = [block for kind, block in code_blocks(text) if kind in {"powershell", "cmd", "batch"}]
     assert blocks
-    assert all(block.startswith("# NOT VERIFIED") for block in blocks)
+    assert all(block.startswith("# NOT VERIFIED in CI") for block in blocks)
     assert {kind for kind, _block in code_blocks(text)} <= {"shell", "powershell"}
     # No fence is missed above, for example one that is indented or has no language.
     assert len(re.findall(r"```|~~~", text)) == 2 * len(code_blocks(text))
+
+
+# Docker starts only after both checks: git log succeeded, and the input is a file (V-10).
+CHECKED_INPUT = re.compile(
+    r"""# NOT VERIFIED in CI[^\n]*
+git log -z --format=%B --output=commits\.bin [^\n]+
+if \(\$LASTEXITCODE -ne 0\) \{
+    Write-Error "[^"\n]+ Docker was not started\."
+\} elseif \(-not \(Test-Path -LiteralPath "\$PWD\\commits\.bin" -PathType Leaf\)\) \{
+    Write-Error "[^"\n]+ Docker was not started\."
+\} else \{
+    (?:cmd /c ')?docker run [^\n]*--mount [^\n]+
+\}
+"""
+)
+
+
+def test_windows_file_examples_check_the_input_first() -> None:
+    """V-10: a missing file, a directory or a failed `git log` stops before Docker starts."""
+    blocks = [
+        block
+        for kind, block in code_blocks(read("docs/docker.md"))
+        if kind == "powershell" and "--mount" in block
+    ]
+    assert len(blocks) == 2
+    for block in blocks:
+        assert CHECKED_INPUT.fullmatch(block), block
+        lines = block.splitlines(keepends=True)
+        assert len(lines) == 9
+        run = lines[7]
+        broken = {
+            "no check of git log": [*lines[:2], lines[4].replace("} elseif", "if"), *lines[5:]],
+            "no check of the file": [*lines[:4], *lines[6:]],
+            "no checks": [*lines[:2], run],
+            "Docker first": [*lines[:2], run, *lines[2:7], lines[8]],
+            "Docker after a refusal": [*lines[:6], run, *lines[6:]],
+            "Docker after the checks": [*lines[:7], lines[8], run],
+            "a directory is accepted": [line.replace(" -PathType Leaf", "") for line in lines],
+            "checks turned round": [line.replace("-ne 0", "-eq 0") for line in lines],
+        }
+        for reason, changed in broken.items():
+            assert not CHECKED_INPUT.fullmatch("".join(changed)), reason
 
 
 def test_documentation_topics() -> None:

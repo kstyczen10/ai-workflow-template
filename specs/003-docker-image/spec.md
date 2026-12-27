@@ -137,6 +137,11 @@ memory limit that stops the program. `releasenote` was measured at up to 752 MiB
   reader, so the exit code of Spec 002 is not guaranteed.
 - `date` in the container is UTC, like the default date of Spec 002.
 
+*Correction (M10, 2026-12-26, approved by the owner): the line about `-v` and `--mount` above is the original text. It holds on Linux, where a test
+checks it. It did not hold in scenario V-10 with Docker Desktop 4.103.0, Docker Engine 29.10.2, Windows 11 Home and the WSL2 backend: for a missing file
+named by its Windows path, `--mount` created a directory too, and `releasenote` ended with exit code 2 instead of Docker with 125. Other versions and
+setups were not tested. The acceptance criteria above and the tests do not change.*
+
 ## Open questions
 
 None open. The human accepted every recommendation below at H1 (2026-12-23).
@@ -185,6 +190,7 @@ Read on 2026-12-22:
 
 ## Approval
 
+- Correction of the edge case about `--mount` approved by Krystian Styczeń, 2026-12-26: "I approve option A", with the conditions "Do not generalize this behavior to all Docker Desktop versions." and "Preserve the existing Linux acceptance criteria and automated tests." The status stays `Implemented`.
 - Status set to `Implemented` on 2026-12-25 with the owner's permission (M10 plan, Q-7). The content did not change.
 - Approved by Krystian Styczeń, 2026-12-23: "I approve H1 for Spec 003 and accept recommendations Q-1 through Q-8." with these clarifications, which are included above:
   - "Verify that all proposed image versions, digests and build dependencies are available." (REQ-2, AC-2; results in the plan)
