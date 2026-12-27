@@ -31,6 +31,8 @@ Facts that shaped the decisions (checked on 2026-12-22 and 2026-12-23):
 2. **Pinning:** external images by full version tag and digest; packages added for the build by
    exact version and hash in `docker/build-constraints.txt`. The uv version equals `UV_VERSION`
    in the workflow. No remote Dockerfile frontend.
+   *Note (M10): `pyproject.toml` now also has pins for uv. The build ignores them with `--no-config`, so that this file is
+   still checked on its own ([ADR-0018](0018-pinned-build-tools.md)).*
 3. **Contents:** the runtime stage adds only the installed package to the base image. Tools of the
    base image stay and are documented. Tools added for building or development never reach
    the runtime stage. No virtual environment.

@@ -106,6 +106,10 @@ is 137.
 The build can only use the files that [.dockerignore](../.dockerignore) names one by one. Add a
 new module there; a test fails if it is missing.
 
+For the versions and hashes of the build tools, only `docker/build-constraints.txt` counts. The option `--no-config` in the `Dockerfile` makes uv ignore its settings in `pyproject.toml`, which
+contain the same pins. Without the option, a wrong or missing entry in the Docker list would not stop the build. The package data and the build backend
+in `pyproject.toml` still count. Reasons: [ADR-0018](adr/0018-pinned-build-tools.md).
+
 ## Update the pinned versions
 
 | Input | Where | How |
@@ -113,7 +117,7 @@ new module there; a test fails if it is missing.
 | Python base image | `Dockerfile`, two lines | Dependabot is set up to propose patch versions and new digests |
 | New minor version of Python | `Dockerfile`, also the path `python3.13` | by hand |
 | uv | `Dockerfile` and `UV_VERSION` in `.github/workflows/ci.yml` | by hand, together |
-| Hatchling and its dependencies | `docker/build-constraints.txt` | by hand; the command is in the file |
+| Hatchling and its dependencies | `docker/build-constraints.txt` and `pyproject.toml` | by hand, together: [Build tools](quality-gates.md#build-tools) |
 
 A pinned image gets no fixes until someone merges an update.
 

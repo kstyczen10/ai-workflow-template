@@ -73,6 +73,9 @@ Both paths, in `pyproject.toml`:
 | `[tool.hatch.version]` `path` | `src/acme_notes/__init__.py` |
 | `[tool.coverage.run]` `source` | `["acme_notes"]`, the import name |
 
+Keep the table `[tool.uv]`. It pins the seven tools that build the project today and does not depend on its name or on Docker. You update it by hand:
+[Build tools](quality-gates.md#build-tools). If you change the build backend, replace the pins and the list in `tests/test_build_constraints.py`.
+
 If the distribution and import names differ by more than `-` and `_`, tell Hatchling which folder to package
 (`[tool.hatch.build.targets.wheel] packages`). Then update the lockfile once, without `--locked`:
 
@@ -87,7 +90,7 @@ uv sync --locked
 
 - **Keep:** in the files of the group *Docker*, replace the name. `.dockerignore` lists every module by name, and
   a test compares it with `src/`. If your package has dependencies, the Dockerfile must install them too; it
-  now installs only the package. The tests in `tests/container/` check the demo's behaviour: rewrite them for
+  now installs only the package. Keep `docker/build-constraints.txt` equal to the pins in `pyproject.toml`; a test compares them. The tests in `tests/container/` check the demo's behaviour: rewrite them for
   your program. Replace the name in the container section of `docs/quality-gates.md` now too, because the check below uses it.
 - **Drop:** remove everything together, or the gates and required checks no longer fit:
 
@@ -97,7 +100,7 @@ uv sync --locked
 
   Also delete the job `docker` in `.github/workflows/ci.yml`, the entry `package-ecosystem: docker` in
   `.github/dependabot.yml`, and the parts about containers in `docs/quality-gates.md`, `docs/architecture.md` and `README.md`. In
-  step 8, do not require the check `Docker image (build and test)`.
+  step 8, do not require the check `Docker image (build and test)`. Keep the section *Build tools* in `docs/quality-gates.md` and the pins in `pyproject.toml`.
 
 **Check:** `uv run --locked pytest --ignore=tests/test_links.py` passes. This is a checkpoint only: documents still link to deleted
 files, so the full gate would fail and you must not commit yet. The link test comes back in step 4. If you keep Docker, also build the

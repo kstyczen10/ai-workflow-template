@@ -7,7 +7,7 @@ open an issue first, so that nobody works on something that cannot be merged.
 
 ## Set up
 
-You need Git and [uv](https://docs.astral.sh/uv/). uv gets the right Python version if it is missing.
+You need Git and [uv](https://docs.astral.sh/uv/) 0.12.16 or later. uv gets the right Python version if it is missing.
 
 ```shell
 uv sync --locked
