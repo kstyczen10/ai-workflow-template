@@ -1,22 +1,22 @@
 # Milestone Report: M10 Release v1.0.0
 
-**This is a progress report.** It describes the state on 2026-12-27, before the commit and merge of pull request C. At that time M10 was not complete, and nothing was tagged or
-released. The [releases page](https://github.com/kstyczen10/ai-workflow-template/releases) shows what is published; the record of the release follows in pull request D.
+**Version 1.0.0 was published on 2026-12-28.** This report was a progress report until the release; the record of the release was added afterwards, in pull request D.
+Texts and tables about the candidate of 2026-12-27 are kept as evidence of that state. What became known later is marked "Later" or is in "Release of 1.0.0" in section 7.
 
 ## 1. Summary
 
 | Field | Value |
 |---|---|
 | Milestone | M10 Release v1.0.0 |
-| Date | 2026-12-27 |
-| Status | Partial: pull requests A, B and the supplemental one (build tools) merged, all manual scenarios decided, release candidate waits for the owner's review |
-| Branch | `docs/manual-verification` |
-| Reviewer | Independent reviews of pull requests #13 and #14 (no blocking findings); external review of the build tools reported by the owner; merged by the human. The candidate was reviewed by the three project subagents, see section 7 |
+| Date | 2026-12-28 (candidate: 2026-12-27) |
+| Status | Version 1.0.0 published. M10 is complete with the owner's approval and merge of pull request D, which contains this record |
+| Branch | `docs/m10-release-record` (pull request D) |
+| Reviewer | Independent reviews of pull requests #13 and #14 (no blocking findings); external review of the build tools reported by the owner; merged by the human. The candidate was reviewed by the three project subagents, see section 7; an independent review of its corrected version was reported by the owner. Pull request D: pending human review |
 
 The plan for the release is approved. The time target of the local gate is decided, and the repository is prepared for a first release:
 a description of the release procedure, a place for the changelog, prompts for release commands, and corrected status texts. The remaining
-manual scenarios are done: 12 passed, and the owner accepted 2 as limits (section 7). Version, changelog and documents for 1.0.0 are prepared.
-When this was written, the merge, the tag and the release were still to be done.
+manual scenarios are done: 12 passed, and the owner accepted 2 as limits (section 7). Version 1.0.0 is tagged, and the owner published it on
+2026-12-28 as an immutable release. The published version was checked, with the quick start from a fresh clone of the tag.
 
 | Step | Content | State |
 |---|---|---|
@@ -24,9 +24,10 @@ When this was written, the merge, the tag and the release were still to be done.
 | B | Release preparation | merged, pull request [#14](https://github.com/kstyczen10/ai-workflow-template/pull/14), `d67b48e` |
 | Supplemental | Build tools pinned with hashes ([ADR-0018](../adr/0018-pinned-build-tools.md)) | merged, pull request [#15](https://github.com/kstyczen10/ai-workflow-template/pull/15), `767af43` |
 | - | Manual scenarios V-1 to V-14 | 12 `PASSED`, 2 `ACCEPTED LIMIT`, see section 7; the results are part of C |
-| C | Version 1.0.0, changelog, scenario results, corrections after the review | prepared on `docs/manual-verification` |
-| - | Tag, draft and published release | after C |
-| D | Record of the release | after the release |
+| C | Version 1.0.0, changelog, scenario results, corrections after the review | merged, pull request [#17](https://github.com/kstyczen10/ai-workflow-template/pull/17), `e49f070` |
+| Date | Date of the release in the changelog, one line | merged, pull request [#18](https://github.com/kstyczen10/ai-workflow-template/pull/18), `b97d2fd` |
+| - | Tag, draft and published release | [v1.0.0](https://github.com/kstyczen10/ai-workflow-template/releases/tag/v1.0.0), 2026-12-28 |
+| D | Record of the release | this change |
 
 ## 2. Objectives and scope
 
@@ -55,7 +56,8 @@ When this was written, the merge, the tag and the release were still to be done.
 - [x] Build tools pinned with hashes, before the release (supplemental pull request #15, ADR-0018).
 - [x] Q-9: external links checked once by hand on 2026-12-27, see section 7.
 - [x] Findings of the pre-release review resolved or deferred, see section 7.
-- [ ] Merge of C, tag, draft, release, record (D).
+- [x] Merge of C (#17) and of the corrected date (#18), tag, draft, published release.
+- [x] Checks after publishing, and this record (D).
 
 ## 4. Files (pull request B)
 
@@ -95,6 +97,14 @@ When this was written, the merge, the tag and the release were still to be done.
 Scripts, dependencies, `pyproject.toml`, `uv.lock`, CI, Dockerfile, hooks, permission rules, agents and skills are unchanged. No test was removed or weakened. The new
 tests about the release are in the file that an adopted project deletes first, so a new project can start at 0.1.0 with `NOT RUN` scenarios.
 
+### Pull request D
+
+| Change | Path | Purpose |
+|---|---|---|
+| Modified | This report, `LATEST.md`, `docs/roadmap.md` | Record of the release and the final state of M10 |
+
+Nothing else is changed. The tag, the release and the tagged files stay as they are.
+
 ## 5. Decisions
 
 Decided by the owner on 2026-12-25 with the M10 plan:
@@ -110,7 +120,7 @@ Decided by the owner on 2026-12-25 with the M10 plan:
 | D-7 | `ask` rules for `gh release *` | ADR-0009, note |
 | D-8 | "Immutable releases" is switched on before publishing | [releasing.md](../releasing.md) |
 | D-9 | Annotated, unsigned tag on the exact reviewed release commit, even if `main` advances | [releasing.md](../releasing.md) |
-| D-10 | Four small pull requests; the scenario results are part of C, there is no fifth one. On 2026-12-27 the owner added a supplemental one for the build tools (#15) | table in section 1 |
+| D-10 | Four small pull requests; the scenario results are part of C, there is no fifth one. On 2026-12-27 the owner added a supplemental one for the build tools (#15), and on 2026-12-28 one for the date (#18) | table in section 1 |
 
 Decided by the owner on 2026-12-27, under D-3 one by one:
 
@@ -123,6 +133,9 @@ Decided by the owner on 2026-12-27, under D-3 one by one:
 
 Also decided by the owner on 2026-12-27: the build tools are pinned before the release (ADR-0018); the meaning of V-7 (section 10); the support policy in
 `SECURITY.md`; three groups of regression tests (findings C-2, C-3 and C-17); external links are checked before the release.
+
+Decided by the owner on 2026-12-28: the date of the release is corrected as [releasing.md](../releasing.md) says, without an exception; pull request 16 stays untouched until after the
+release, so 1.0.0 has the base image digest `608ead88…`; the text of the release notes.
 
 Made in B, for review: `CHANGELOG.md` already exists as a short placeholder, so that the adoption guide can name it and V-13 checks
 the guide in its final form. This did not work out: the guide changed again in #15 and C, after the assisted adoption.
@@ -183,7 +196,9 @@ review; the pull request gives its result.
 - **Package** [Verified]: `releasenote-1.0.0` was built outside the repository. The wheel was the same with the pins of `pyproject.toml` and with those of the Docker list.
 - **Docker on this Windows computer** [Verified]: Docker's build checks gave no warning, the image was built without a cache, and it reports version 1.0.0 as user 10001. Of the 50 container tests, 39 passed and
   **11 failed**. The same 11 fail at `d67b48e` on this computer; they need Linux file permissions, LF line endings or Linux programs. On Linux in CI all 50 passed at `767af43`.
-- The CI of pull request C is **pending**: nothing had been pushed when this was written.
+- The CI of pull request C is **pending**: nothing had been pushed when this was written. Later: passed, see the table "CI".
+- Later, after an independent review reported by the owner, three things were corrected before the commit: the README names the failed original criteria of V-6 and V-10, the changelog names pull request 16, and the
+  controls of the totals test no longer depend on today's totals. The complete gate passed again in 194.6 s with the same counts, and for the corrected date in 221.9 s.
 
 ### CI
 
@@ -195,10 +210,44 @@ review; the pull request gives its result.
 | [51719315185](https://github.com/kstyczen10/ai-workflow-template/actions/runs/51719315185) | `d67b48e` on `main` | 7 of 7 passed, same test counts; **349 s** [Verified] |
 | [52107555986](https://github.com/kstyczen10/ai-workflow-template/actions/runs/52107555986) | `767af43` on `main`, with pull request #15 | 7 of 7 passed; Ubuntu 1454 passed, 5 skipped; Windows 1452 passed, 7 skipped; coverage 100%; 50 container tests; 114 s [Verified] |
 | [52157883678](https://github.com/kstyczen10/ai-workflow-template/actions/runs/52157883678) | `c1cf3d2`, pull request 16 of Dependabot | 7 of 7 passed, same test counts; 50 container tests; 39 commits scanned without a leak [Verified] |
+| [52180856881](https://github.com/kstyczen10/ai-workflow-template/actions/runs/52180856881) | `c49689f`, pull request #17 (C) | 7 of 7 passed; Ubuntu 1468 passed, 5 skipped; Windows 1466 passed, 7 skipped; coverage 100%; 50 container tests; 116 s [Verified] |
+| [52181430776](https://github.com/kstyczen10/ai-workflow-template/actions/runs/52181430776) | `e49f070` on `main` | 7 of 7 passed, same test counts; 111 s [Verified] |
+| [52196098383](https://github.com/kstyczen10/ai-workflow-template/actions/runs/52196098383) | `c18e90f`, pull request #18 (date) | 7 of 7 passed, same test counts; 109 s [Verified] |
+| [52196721639](https://github.com/kstyczen10/ai-workflow-template/actions/runs/52196721639) | **`b97d2fd` on `main`, the release commit** | 7 of 7 passed, same test counts; 43 commits scanned without a leak; 104 s [Verified] |
 
 Run 51719315185 is above the CI target of 5 minutes (NFR-07). Its two Windows jobs waited 259 s for a machine and then ran 90 s and 75 s. On 2026-12-26
 the owner accepted this one run as a **one-time timing exception**, because of the availability of runners. The target of 5 minutes does not change, and the
 exception covers no other run. The one accepted at H3 of M8 was also for a single run.
+
+### Release of 1.0.0
+
+**Release commits.** The date in the changelog is part of the release commit, and the first candidate missed its day, see section 10.
+
+| Commit on `main` | Pull request | Content | CI on this commit |
+|---|---|---|---|
+| `e49f0701610be233cbc638abb099f6785f6841c3` | [#17](https://github.com/kstyczen10/ai-workflow-template/pull/17) (C), reviewed head `c49689f` | tree `c47ffec8…`, identical to the reviewed one | [run 52181430776](https://github.com/kstyczen10/ai-workflow-template/actions/runs/52181430776), 7 of 7. **Not tagged:** its date, 2026-12-27, had passed in UTC |
+| **`b97d2fd883b669ef5ab6b92e8f2c70e8d8144528`** | [#18](https://github.com/kstyczen10/ai-workflow-template/pull/18), reviewed head `c18e90f` | tree `12af9a1b…`, identical to the reviewed one; one line differs from `e49f070`, the date | [run 52196721639](https://github.com/kstyczen10/ai-workflow-template/actions/runs/52196721639), 7 of 7. **This is version 1.0.0** |
+
+**CI on the release commit** [Verified], from the logs: Ubuntu 1468 passed, 5 skipped and Windows 1466 passed, 7 skipped, each on Python 3.12 and 3.13; 100% lines and branches on all four; 50 of 50 container
+tests; 43 commits scanned without a leak.
+
+**Tag and release** [Verified on GitHub on 2026-12-28, after publishing]:
+
+| Check of [releasing.md](../releasing.md), section 6 | Result |
+|---|---|
+| Tag on GitHub | `v1.0.0`, annotated, tag object `fccae71d679dd42e28c2e7a874b6a482a26dc84a`, not signed |
+| Commit behind the tag (`refs/tags/v1.0.0^{}`) | `b97d2fd883b669ef5ab6b92e8f2c70e8d8144528`, the release commit |
+| [Release](https://github.com/kstyczen10/ai-workflow-template/releases/tag/v1.0.0) | published by the owner on 2026-12-28 at 01:04:02 UTC, the day in the changelog |
+| `isDraft` / `isPrerelease` / `isImmutable` | false / false / **true** |
+| Latest release according to GitHub | `v1.0.0` |
+| Release notes | the text approved by the owner, equal after changing CRLF to LF: GitHub's API returned CRLF line endings, the approved file has LF. So the bytes differ, the text does not; no files were uploaded |
+| `gh release verify v1.0.0` | passed: GitHub's own attestation for this tag object. It does not replace a signature of the tag by the owner |
+| Quick start in a fresh clone of the tag | passed: 1466 passed, 7 skipped, 100% coverage, version 1.0.0; 113 s with the clone |
+
+- **Order** (UTC): #18 merged 00:41, tag created 00:48 and pushed 00:50, draft created 00:58, published 01:04. The tag was not moved.
+- **Quick start:** the three commands of the README, with `--branch v1.0.0` added to `git clone`. It ran on the computer of development, where uv, Python and the package cache were already present. It is no
+  independent check and does not replace V-13.
+- **Links in the notes:** GitHub's HTML of the draft showed `#1`, `#4` to `#11` and `#16` as links to pull requests of this repository, and no mention of a person.
 
 ### Review and merge of pull request #14 [Verified]
 
@@ -290,6 +339,8 @@ The list has no `@name`, no web address, no image and no HTML. It has `#1` and `
 them as links in the release, which is wanted; this is [Assumed] until the owner reads the draft. The file with the messages was written outside the repository. **The date 2026-12-27 (UTC) is
 provisional; the owner confirms the day of publishing.** If it changes before the merge, only the heading and the statements about the date change.
 
+Later: the date is 2026-12-28, corrected in #18. With the two messages of #17 and #18, both `chore`, the list stays the same. The links were seen in the draft [Verified].
+
 ### Supplemental pull request #15 (build tools) [Verified]
 
 Finding C-4: `quality-gates.md` accepted the missing upper bound for `hatchling` only "until releases are published". The owner chose pins with hashes, in a pull request before C.
@@ -373,6 +424,9 @@ behave in `acceptEdits` mode.
 - The new rule for PowerShell asked in a live session (2026-12-25, observed by the owner with `gh release --help`, see V-4). The same rule for Bash is
   covered by the settings test only; its prompt in a live session is **NOT VERIFIED**.
 
+- The release is immutable since it was published: GitHub locks the tag and the files. The title and the notes can still be edited.
+- The tag is not signed (D-9), so GitHub does not show it as verified.
+
 ## 9. Errors and fixes
 
 | Error | Cause | Fix |
@@ -380,6 +434,8 @@ behave in `acceptEdits` mode.
 | Median of the gate reported as 201 s | Wrong value taken from the five runs | 200 s (200.3 s) in ADR-0017, `quality-gates.md` and the test; found by the independent review |
 | Installed version stays old after a version change | uv does not see the change in `__init__.py` | `--reinstall-package`, documented |
 | Guide test fails as soon as `CHANGELOG.md` names the project | The file was not in the guide | Step and table row added |
+| The test of the scenario totals would have failed with correct later totals | Its controls contained the totals of that day | Controls with small examples; found by the independent review, corrected before the commit of C |
+| Release commit `e49f070` had a date that had passed | Merge at 22:30 UTC, one and a half hours before the end of the planned day | One-line pull request #18; new release commit with its own CI run |
 
 ## 10. Deviations from the specification
 
@@ -423,10 +479,14 @@ behave in `acceptEdits` mode.
   - The Windows examples also check the exit code of `git log`, because a failed `git log` left an empty `commits.bin`, which `Test-Path` accepts.
 - The V-5 entry above explains the result by Windows. That Windows opens that file is verified; whether Claude Code removes `..` earlier there is not.
 
+- Date: the plan was one release commit. C was merged on 2026-12-27 at 22:30 UTC, and that day ended before a tag existed. As [releasing.md](../releasing.md) says for this case, the date was
+  corrected in a pull request of its own (#18), and its merge commit became the release commit.
+
 ## 11. Known limitations and technical debt
 
-- The commands for tag, draft and release are written from the command help and were not run.
-- A tag can be deleted or moved by hand until "immutable releases" is on and the release is published.
+- The commands for tag, draft and release worked as described in [releasing.md](../releasing.md) for this release. Its section "What was tried" is part of the tagged version and still describes the state before.
+- The cases for a wrong tag and for a day that passes after the push of the tag were not needed and not tried. The `ask` rule for `gh release` in the Bash tool stays **NOT VERIFIED**: a permission prompt
+  appeared for the command that created the draft [Reported by the owner, with a screenshot], but the scope that it displayed does not show conclusively that this rule triggered it.
 - External links have no automatic test. They were checked once by hand (section 7).
 - V-11 and V-13 are accepted limits. The follow-ups are in section 5.
 - The base image of 1.0.0 has the digest `608ead88…`; the tag now points to `8ecf205d…`. For `linux/amd64` both are the same image (section 7). Dependabot proposed
@@ -445,13 +505,25 @@ behave in `acceptEdits` mode.
 
 | Criterion | Status | Evidence |
 |---|---|---|
-| v1.0.0 criteria | Partially met | Table below: 8 met, 4 pending until CI has run on the release commit |
+| v1.0.0 criteria | Met | 12 of 12 for the release commit `b97d2fd`, tables below |
 | Scenarios V-1 to V-14 | Met | 12 passed, three of them (V-5, V-6, V-10) against an amended criterion and V-7 against a clarified one; 2 `ACCEPTED LIMIT` (V-11, V-13) |
 | NFR-07 decided | Met | ADR-0017 |
-| Changelog generated by `releasenote` | Met in the candidate | section 7; the owner still reads it |
-| Tag after approval | Not met | after the merge |
+| Changelog generated by `releasenote` | Met | section 7; approved and merged by the owner |
+| Tag after approval | Met | `v1.0.0` on `b97d2fd`, created and pushed on 2026-12-28 with one approval each; section 7 |
 
-The twelve v1.0.0 criteria of the [roadmap](../roadmap.md#v100-acceptance-criteria) one by one, on 2026-12-27:
+**Final state for the release commit `b97d2fd`.** The criteria that were pending on 2026-12-27:
+
+| # | State | Evidence |
+|---|---|---|
+| 1 | met | [run 52196721639](https://github.com/kstyczen10/ai-workflow-template/actions/runs/52196721639): all four combinations passed [Verified] |
+| 4 | met | same run: image built, 50 of 50 container tests [Verified] |
+| 5 | met | same run: 43 commits scanned, no leaks [Verified] |
+| 6 | met | same run; the workflow names no secret [Verified] |
+| 11 | met, repeated | quick start in a fresh clone of `v1.0.0` on the computer of development, section 7 [Verified] |
+
+The other seven did not change. Criterion 9 is met **with two accepted limits**, V-11 and V-13, and with amended criteria for V-5, V-6 and V-10.
+
+The twelve v1.0.0 criteria of the [roadmap](../roadmap.md#v100-acceptance-criteria) one by one, **as they were on 2026-12-27**, before the merge of C:
 
 | # | Criterion | State | Evidence |
 |---|---|---|---|
@@ -472,17 +544,18 @@ The twelve v1.0.0 criteria of the [roadmap](../roadmap.md#v100-acceptance-criter
 
 | Field | Value |
 |---|---|
-| Branch | `docs/manual-verification` |
-| Base | `main` at `767af43` |
-| Commits in this milestone | `571ef39` (A, squash of `3e5db12`), `d67b48e` (B, squash of `877ae1a`), `767af43` (build tools, squash of `e0718ca` and `00db082`) |
-| Working tree | release candidate, staged; this report was written before its commit |
-| Pushed | not when this report was written |
+| Branch | `docs/m10-release-record` |
+| Base | `main` at `b97d2fd`, which is `v1.0.0` |
+| Commits in this milestone | `571ef39` (A, squash of `3e5db12`), `d67b48e` (B, squash of `877ae1a`), `767af43` (build tools, squash of `e0718ca` and `00db082`), `e49f070` (C, squash of `c49689f`), `b97d2fd` (date, squash of `c18e90f`) |
+| Working tree | record of the release, staged; this report was written before its commit |
+| Pushed | not when this report was written; the CI of pull request D is pending |
 
 ## 14. Recommended next steps
 
-1. Owner reviews the candidate and confirms the date; then commit, push and pull request C, each with its own approval. CI must pass on the pull request and again on the release commit.
-2. After the merge: tag, draft and release as described in [releasing.md](../releasing.md), then D.
-3. After the release: the follow-ups of V-11 and V-13.
+1. The owner reviews pull request D; commit, push and pull request each need an approval. Its merge completes M10.
+2. The owner decides about pull request 16. It gives no security fix for `linux/amd64` and does not meet V-11.
+3. Follow-ups of the accepted limits: the first Dependabot update of tag and digest here (V-11); an adoption of the released template by an independent person without help (V-13).
+4. Later, each as its own approved change: `ask` rules for `docker *` (known gap 17), faster tests, and the section "What was tried" of `releasing.md`.
 
 ## 15. Items requiring human approval
 
@@ -493,9 +566,10 @@ The twelve v1.0.0 criteria of the [roadmap](../roadmap.md#v100-acceptance-criter
 - [x] `ACCEPTED LIMIT` for V-11 and for V-13 (2026-12-27).
 - [x] Pinned build tools, `editables`, uv 0.12.16 as the minimum and ADR-0018; commits, pushes and pull request #15 (2026-12-27). Merged by the human.
 - [x] Clarified criterion of V-7, support policy, regression tests for C-2, C-3 and C-17 (2026-12-27).
-- [ ] Date of the release (provisional: 2026-12-27, UTC).
-- [ ] Release with the base image digest `608ead88…`, which is the same `linux/amd64` image as the newest one, or merge of pull request 16 before the tag.
-- [ ] "Immutable releases" switched on by the owner. It was off on 2026-12-27.
-- [ ] Commit and push of pull request C.
+- [x] Date of the release: 2026-12-28, UTC (2026-12-28).
+- [x] Release with the base image digest `608ead88…`; pull request 16 stays open until after the release (2026-12-27).
+- [x] "Immutable releases" switched on by the owner; read as on before the tag, the draft and after publishing.
+- [x] Commit, push and pull request C (2026-12-27); commit, push and pull request for the date (2026-12-28). Both merged by the human.
 - [x] CI run 51719315185 above the time target (349 s): accepted by the owner as a one-time exception; the target stays (2026-12-26).
-- [ ] Pull requests C and D, the tag, its push, the draft, and publishing.
+- [x] The tag, its push, the release notes and the draft, one approval each; published by the owner (2026-12-28).
+- [ ] Commit, push and pull request D.
